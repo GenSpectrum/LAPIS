@@ -566,6 +566,14 @@ class LapisControllerTest(
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED_VALUE)
                 },
             ),
+            Arguments.of(
+                "POST raw form encoded",
+                { route: String ->
+                    postSample(route)
+                        .content("country=Switzerland&fields=country&fields=date")
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED_VALUE)
+                },
+            ),
         )
 
         @JvmStatic
