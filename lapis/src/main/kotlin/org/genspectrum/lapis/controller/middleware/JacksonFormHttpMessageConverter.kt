@@ -1,6 +1,7 @@
 package org.genspectrum.lapis.controller.middleware
 
 import org.genspectrum.lapis.util.tryToGuessTheType
+import org.springframework.core.ResolvableType
 import org.springframework.http.HttpInputMessage
 import org.springframework.http.HttpOutputMessage
 import org.springframework.http.MediaType
@@ -32,14 +33,28 @@ class JacksonFormHttpMessageConverter(
         clazz: Class<out Any>,
         inputMessage: HttpInputMessage,
     ): Any {
-        @Suppress("UNCHECKED_CAST")
-        val multiValueMap = formHttpMessageConverter.read(MultiValueMap::class.java, inputMessage) as
-            MultiValueMap<String, String>
+        val multiValueMap = readFormData(inputMessage)
 
         val mapValues = multiValueMap.mapValues(::tryToGuessTheType)
 
         val json = objectMapper.writeValueAsString(mapValues)
 
         return objectMapper.readValue(json, clazz)
+    }
+
+    /**
+     * [FormHttpMessageConverter.read] is declared to return [Any], but its contract guarantees a
+     * `MultiValueMap<String, String>` when the requested [ResolvableType] is a [MultiValueMap].
+     * We confine that knowledge (and the unavoidable cast) to this single helper.
+     */
+    private fun readFormData(inputMessage: HttpInputMessage): MultiValueMap<String, String> {
+        val type = ResolvableType.forClassWithGenerics(
+            MultiValueMap::class.java,
+            String::class.java,
+            String::class.java,
+        )
+
+        @Suppress("UNCHECKED_CAST")
+        return formHttpMessageConverter.read(type, inputMessage, null) as MultiValueMap<String, String>
     }
 }
