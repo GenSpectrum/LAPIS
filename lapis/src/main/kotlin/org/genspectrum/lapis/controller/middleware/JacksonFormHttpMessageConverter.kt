@@ -7,6 +7,7 @@ import org.springframework.http.MediaType
 import org.springframework.http.converter.AbstractHttpMessageConverter
 import org.springframework.http.converter.FormHttpMessageConverter
 import org.springframework.stereotype.Component
+import org.springframework.util.MultiValueMap
 import tools.jackson.databind.ObjectMapper
 
 @Component
@@ -31,7 +32,9 @@ class JacksonFormHttpMessageConverter(
         clazz: Class<out Any>,
         inputMessage: HttpInputMessage,
     ): Any {
-        val multiValueMap = formHttpMessageConverter.read(null, inputMessage)
+        @Suppress("UNCHECKED_CAST")
+        val multiValueMap = formHttpMessageConverter.read(MultiValueMap::class.java, inputMessage) as
+            MultiValueMap<String, String>
 
         val mapValues = multiValueMap.mapValues(::tryToGuessTheType)
 
