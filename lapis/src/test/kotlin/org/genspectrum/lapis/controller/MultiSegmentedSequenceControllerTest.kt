@@ -22,6 +22,7 @@ import org.junit.jupiter.params.provider.MethodSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.http.MediaType.APPLICATION_FORM_URLENCODED
 import org.springframework.http.MediaType.APPLICATION_JSON
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
@@ -319,6 +320,80 @@ class MultiSegmentedSequenceControllerTest(
                 ),
         )
             .andExpect(status().isOk)
+    }
+
+    @Test
+    fun `WHEN getting all aligned sequences with includeReference THEN passes flag to model`() {
+        every {
+            rhyDbQueryModelMock.getGenomicSequence(
+                sequenceFilters = sequenceFiltersRequest(sequenceFilters = emptyMap(), includeReference = true),
+                sequenceType = SequenceType.ALIGNED,
+                sequenceNames = listOf("someSegment", SEGMENT_NAME),
+                rawFastaHeaderTemplate = "{primaryKey}|{.segment}",
+                sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+                includeReference = true,
+            )
+        } returns arbitraryOkResponse
+
+        mockMvc.perform(getSample(ALIGNED_NUCLEOTIDE_SEQUENCES_ROUTE).param("includeReference", "true"))
+            .andExpect(status().isOk)
+    }
+
+    @Test
+    fun `WHEN posting all unaligned sequences with includeReference THEN passes flag to model`() {
+        every {
+            rhyDbQueryModelMock.getGenomicSequence(
+                sequenceFilters = sequenceFiltersRequestWithSegments(
+                    sequenceFilters = emptyMap(),
+                    segments = listOf("someSegment", SEGMENT_NAME),
+                    includeReference = true,
+                ),
+                sequenceType = SequenceType.UNALIGNED,
+                sequenceNames = listOf("someSegment", SEGMENT_NAME),
+                rawFastaHeaderTemplate = "{primaryKey}|{.segment}",
+                sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+                includeReference = true,
+            )
+        } returns arbitraryOkResponse
+
+        mockMvc.perform(
+            postSample(UNALIGNED_NUCLEOTIDE_SEQUENCES_ROUTE)
+                .contentType(APPLICATION_JSON)
+                .content("""{"includeReference": true}"""),
+        )
+            .andExpect(status().isOk)
+    }
+
+    @Test
+    fun `WHEN posting single aligned sequence as form with includeReference THEN passes flag to model`() {
+        every {
+            rhyDbQueryModelMock.getGenomicSequence(
+                sequenceFilters = sequenceFiltersRequest(sequenceFilters = emptyMap(), includeReference = true),
+                sequenceType = SequenceType.ALIGNED,
+                sequenceNames = listOf(SEGMENT_NAME),
+                rawFastaHeaderTemplate = "{primaryKey}",
+                sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+                includeReference = true,
+            )
+        } returns arbitraryOkResponse
+
+        mockMvc.perform(
+            postSample("$ALIGNED_NUCLEOTIDE_SEQUENCES_ROUTE/$SEGMENT_NAME")
+                .contentType(APPLICATION_FORM_URLENCODED)
+                .param("includeReference", "true"),
+        )
+            .andExpect(status().isOk)
+    }
+
+    @Test
+    fun `GIVEN includeReference is not a boolean THEN returns bad request`() {
+        mockMvc.perform(
+            postSample("$ALIGNED_NUCLEOTIDE_SEQUENCES_ROUTE/$SEGMENT_NAME")
+                .contentType(APPLICATION_JSON)
+                .content("""{"includeReference": "yes"}"""),
+        )
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("\$.error.detail", startsWith("includeReference must be a boolean or null")))
     }
 
     companion object {

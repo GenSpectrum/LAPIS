@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.MethodSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.http.MediaType.APPLICATION_JSON
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
@@ -174,6 +175,46 @@ class SingleSegmentedSequenceControllerTest(
     ) {
         mockMvc.perform(request("$UNALIGNED_NUCLEOTIDE_SEQUENCES_ROUTE/someSegment"))
             .andExpect(status().isNotFound)
+    }
+
+    @Test
+    fun `WHEN getting aligned sequences with includeReference THEN passes flag to model`() {
+        every {
+            rhyDbQueryModelMock.getGenomicSequence(
+                sequenceFilters = sequenceFiltersRequest(sequenceFilters = emptyMap(), includeReference = true),
+                sequenceType = SequenceType.ALIGNED,
+                sequenceNames = listOf(SEGMENT_NAME),
+                rawFastaHeaderTemplate = "{primaryKey}",
+                sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+                includeReference = true,
+            )
+        } returns returnedValue
+
+        mockMvc.perform(getSample(ALIGNED_NUCLEOTIDE_SEQUENCES_ROUTE).param("includeReference", "true"))
+            .andExpect(status().isOk)
+            .andExpect(content().string(expectedFasta))
+    }
+
+    @Test
+    fun `WHEN posting unaligned sequences with includeReference THEN passes flag to model`() {
+        every {
+            rhyDbQueryModelMock.getGenomicSequence(
+                sequenceFilters = sequenceFiltersRequest(sequenceFilters = emptyMap(), includeReference = true),
+                sequenceType = SequenceType.UNALIGNED,
+                sequenceNames = listOf(SEGMENT_NAME),
+                rawFastaHeaderTemplate = "{primaryKey}",
+                sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+                includeReference = true,
+            )
+        } returns returnedValue
+
+        mockMvc.perform(
+            postSample(UNALIGNED_NUCLEOTIDE_SEQUENCES_ROUTE)
+                .contentType(APPLICATION_JSON)
+                .content("""{"includeReference": true}"""),
+        )
+            .andExpect(status().isOk)
+            .andExpect(content().string(expectedFasta))
     }
 
     companion object {
