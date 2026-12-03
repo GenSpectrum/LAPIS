@@ -15,12 +15,12 @@ group = 'org.genspectrum'
 version = '0.9.3' // x-release-please-version - this is a marker comment for Release Please to update this version
 
 java {
-    sourceCompatibility = '21'
-    targetCompatibility = '21'
+    sourceCompatibility = '25'
+    targetCompatibility = '25'
 }
 
 kotlin {
-    jvmToolchain(21)
+    jvmToolchain(25)
 }
 
 repositories {
@@ -64,9 +64,14 @@ dependencies {
 
 // Required by Apache Arrow (Netty memory backend) to access DirectByteBuffer on Java 9+
 // See https://github.com/apache/arrow-java/?tab=readme-ov-file#java-properties
+// On Java 24+, Netty 4.2 only uses sun.misc.Unsafe when it is explicitly allowed,
+// without it Arrow fails with "PooledDirectByteBuf cannot be cast to PooledUnsafeDirectByteBuf".
+// Netty and zstd-jni also load native libraries, which warns on Java 24+ unless native access is enabled.
 def ARROW_JVM_ARGS = [
     '-Dio.netty.tryReflectionSetAccessible=true',
     '--add-opens=java.base/java.nio=ALL-UNNAMED',
+    '--sun-misc-unsafe-memory-access=allow',
+    '--enable-native-access=ALL-UNNAMED',
 ]
 
 compileKotlin {

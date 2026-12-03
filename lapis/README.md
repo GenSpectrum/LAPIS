@@ -39,9 +39,10 @@ Optionally, you can pass:
 
 Additionally, Apache Arrow requires these flags to be set on the JVM:
 ```
--Dio.netty.tryReflectionSetAccessible=true --add-opens=java.base/java.nio=ALL-UNNAMED
+-Dio.netty.tryReflectionSetAccessible=true --add-opens=java.base/java.nio=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow --enable-native-access=ALL-UNNAMED
 ```
 (see [Arrow docs](https://github.com/apache/arrow-java/?tab=readme-ov-file#java-properties)).
+On Java 24+, Netty only uses `sun.misc.Unsafe` if `--sun-misc-unsafe-memory-access=allow` is set; without it, Arrow fails with a `ClassCastException`.
 We already set the flags in Docker and when starting LAPIS via the Gradle `bootRun` command.
 
 ### Operating LAPIS behind a proxy

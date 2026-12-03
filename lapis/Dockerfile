@@ -1,4 +1,4 @@
-FROM gradle:jdk21 AS build
+FROM gradle:jdk25 AS build
 
 WORKDIR /workspace
 
@@ -6,7 +6,7 @@ COPY . ./
 
 RUN ./gradlew bootJar
 
-FROM eclipse-temurin:21-alpine
+FROM eclipse-temurin:25-alpine
 ARG VERSION="unspecified"
 
 WORKDIR /workspace
