@@ -3,7 +3,6 @@ package org.genspectrum.lapis.model
 import org.genspectrum.lapis.config.DatabaseConfig
 import org.genspectrum.lapis.config.ReferenceGenome
 import org.genspectrum.lapis.config.ReferenceGenomeSchema
-import org.genspectrum.lapis.controller.BadRequestException
 import org.genspectrum.lapis.request.AggregatedFiltersRequest
 import org.genspectrum.lapis.request.CommonSequenceFilters
 import org.genspectrum.lapis.request.ComputedField
@@ -229,15 +228,6 @@ class RhyDbQueryModel(
         val cleanedSequenceNames = sequenceNames
             .map { referenceGenomeSchema.getSequenceNameFromCaseInsensitiveName(it) ?: it }
 
-        val referenceRecord = when (includeReference) {
-            true -> referenceRecord(
-                sequenceNames = cleanedSequenceNames,
-                sequenceSymbolType = sequenceSymbolType,
-            )
-
-            false -> null
-        }
-
         val sequenceData = rhyDbClient.sendQuery(
             RhyDbQuery(
                 RhyDbAction.genomicSequence(
@@ -259,7 +249,14 @@ class RhyDbQueryModel(
             sequenceData = sequenceData,
             requestedSequenceNames = cleanedSequenceNames,
             fastaHeaderTemplate = fastaHeaderTemplate,
-            referenceRecord = referenceRecord,
+            referenceRecord = when (includeReference) {
+                true -> referenceRecord(
+                    sequenceNames = cleanedSequenceNames,
+                    sequenceSymbolType = sequenceSymbolType,
+                )
+
+                false -> null
+            },
         )
     }
 
@@ -269,14 +266,12 @@ class RhyDbQueryModel(
     ): SequenceData {
         val values = mutableMapOf<String, JsonNode>(primaryKey to StringNode(REFERENCE_RECORD_PRIMARY_KEY))
 
-        sequenceNames.forEach { name ->
-            val (sequences, kind) = when (sequenceSymbolType) {
-                SequenceSymbolType.NUCLEOTIDE -> referenceGenome.nucleotideSequences to "segment"
-                SequenceSymbolType.AMINO_ACID -> referenceGenome.genes to "gene"
+        sequenceNames.forEach {
+            val sequence = when (sequenceSymbolType) {
+                SequenceSymbolType.NUCLEOTIDE -> referenceGenome.getNucleotideSequence(it)
+                SequenceSymbolType.AMINO_ACID -> referenceGenome.getGeneSequence(it)
             }
-            val sequence = sequences.find { it.name == name }
-                ?: throw BadRequestException("Unknown $kind: $name")
-            values[name] = StringNode(sequence.sequence)
+            values[it] = StringNode(sequence)
         }
 
         return SequenceData(values)

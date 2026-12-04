@@ -321,6 +321,18 @@ describe('The /alignedNucleotideSequence endpoint', () => {
       expect(result[1].primaryKey).to.equal('key_0');
     });
 
+    it('should return bad request for unknown segment when includeReference is true', async () => {
+      const urlParams = new URLSearchParams({ includeReference: 'true' });
+
+      const response = await fetch(
+        `${basePathMultiSegmented}/sample/alignedNucleotideSequences/unknownSegment?${urlParams}`
+      );
+
+      const body = await response.json();
+      expect(response.status, body).to.equal(400);
+      expect(body.error.detail).to.match(/Error from RhyDB: project field 'unknownSegment' is not present/);
+    });
+
     it('should return the reference of the segment first when includeReference is true', async () => {
       const urlParams = new URLSearchParams({ includeReference: 'true', limit: '1' });
 

@@ -152,7 +152,7 @@ describe('The /alignedAminoAcidSequence endpoint', () => {
 
       const body = await response.json();
       expect(response.status, body).to.equal(400);
-      expect(body.error.detail).to.equal('Unknown gene: unknownGene');
+      expect(body.error.detail).to.match(/Error from RhyDB: project field 'unknownGene' is not present/);
     });
 
     it('should return the reference as first FASTA record when includeReference is true', async () => {
