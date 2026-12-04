@@ -145,6 +145,16 @@ describe('The /alignedAminoAcidSequence endpoint', () => {
       expect(result[1].primaryKey).to.not.equal('reference');
     });
 
+    it('should return bad request for unknown gene when includeReference is true', async () => {
+      const urlParams = new URLSearchParams({ includeReference: 'true' });
+
+      const response = await fetch(`${basePath}/sample/alignedAminoAcidSequences/unknownGene?${urlParams}`);
+
+      const body = await response.json();
+      expect(response.status, body).to.equal(400);
+      expect(body.error.detail).to.equal('Unknown gene: unknownGene');
+    });
+
     it('should return the reference as first FASTA record when includeReference is true', async () => {
       const urlParams = new URLSearchParams({ includeReference: 'true', limit: '1' });
 

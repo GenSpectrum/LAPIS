@@ -3,6 +3,7 @@ package org.genspectrum.lapis.model
 import org.genspectrum.lapis.config.DatabaseConfig
 import org.genspectrum.lapis.config.ReferenceGenome
 import org.genspectrum.lapis.config.ReferenceGenomeSchema
+import org.genspectrum.lapis.controller.BadRequestException
 import org.genspectrum.lapis.request.AggregatedFiltersRequest
 import org.genspectrum.lapis.request.CommonSequenceFilters
 import org.genspectrum.lapis.request.ComputedField
@@ -229,6 +230,16 @@ class RhyDbQueryModel(
         val cleanedSequenceNames = sequenceNames
             .map { referenceGenomeSchema.getSequenceNameFromCaseInsensitiveName(it) ?: it }
 
+        val referenceRecord = when (includeReference) {
+            true -> referenceRecord(
+                sequenceNames = cleanedSequenceNames,
+                sequenceSymbolType = sequenceSymbolType,
+                metadataFieldNames = fastaHeaderTemplate.metadataFieldNames,
+            )
+
+            false -> null
+        }
+
         val sequenceData = rhyDbClient.sendQuery(
             RhyDbQuery(
                 RhyDbAction.genomicSequence(
@@ -247,19 +258,9 @@ class RhyDbQueryModel(
         )
 
         return SequencesResponse(
-            sequenceData = when (includeReference) {
-                true -> Stream.concat(
-                    Stream.of(
-                        referenceRecord(
-                            sequenceNames = cleanedSequenceNames,
-                            sequenceSymbolType = sequenceSymbolType,
-                            metadataFieldNames = fastaHeaderTemplate.metadataFieldNames,
-                        ),
-                    ),
-                    sequenceData,
-                )
-
-                false -> sequenceData
+            sequenceData = when (referenceRecord) {
+                null -> sequenceData
+                else -> Stream.concat(Stream.of(referenceRecord), sequenceData)
             },
             requestedSequenceNames = cleanedSequenceNames,
             fastaHeaderTemplate = fastaHeaderTemplate,
@@ -276,12 +277,14 @@ class RhyDbQueryModel(
         metadataFieldNames.forEach { values[it] = NullNode.instance }
         values[primaryKey] = StringNode(REFERENCE_RECORD_PRIMARY_KEY)
 
-        sequenceNames.forEach {
-            val sequence = when (sequenceSymbolType) {
-                SequenceSymbolType.NUCLEOTIDE -> referenceGenome.getNucleotideSequence(it)
-                SequenceSymbolType.AMINO_ACID -> referenceGenome.getGeneSequence(it)
+        sequenceNames.forEach { name ->
+            val (sequences, kind) = when (sequenceSymbolType) {
+                SequenceSymbolType.NUCLEOTIDE -> referenceGenome.nucleotideSequences to "segment"
+                SequenceSymbolType.AMINO_ACID -> referenceGenome.genes to "gene"
             }
-            values[it] = StringNode(sequence)
+            val sequence = sequences.find { it.name == name }
+                ?: throw BadRequestException("Unknown $kind: $name")
+            values[name] = StringNode(sequence.sequence)
         }
 
         return SequenceData(values)

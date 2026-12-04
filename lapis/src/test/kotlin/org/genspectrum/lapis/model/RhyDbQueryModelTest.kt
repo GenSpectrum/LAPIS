@@ -11,6 +11,7 @@ import org.genspectrum.lapis.config.ReferenceGenome
 import org.genspectrum.lapis.config.ReferenceGenomeSchema
 import org.genspectrum.lapis.config.ReferenceSequence
 import org.genspectrum.lapis.config.ReferenceSequenceSchema
+import org.genspectrum.lapis.controller.BadRequestException
 import org.genspectrum.lapis.controller.mutationData
 import org.genspectrum.lapis.controller.mutationProportionsRequest
 import org.genspectrum.lapis.controller.sequenceFiltersRequest
@@ -46,6 +47,7 @@ import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import tools.jackson.databind.node.NullNode
 import tools.jackson.databind.node.StringNode
 import java.util.stream.Stream
@@ -778,6 +780,46 @@ class RhyDbQueryModelTest {
         ).sequenceData.close()
 
         assertThat(closed, equalTo(true))
+    }
+
+    @Test
+    fun `GIVEN includeReference AND unknown gene THEN bad request without querying`() {
+        every { rhyDbFilterExpressionMapperMock.map(any<CommonSequenceFilters>()) } returns True
+        every { referenceGenomeSchemaMock.getSequenceNameFromCaseInsensitiveName(any()) } answers { firstArg() }
+
+        val exception = assertThrows<BadRequestException> {
+            underTest.getGenomicSequence(
+                sequenceFilters = sequenceFiltersRequest(sequenceFilters = emptyMap()),
+                sequenceType = SequenceType.ALIGNED,
+                sequenceNames = listOf("unknownGene"),
+                rawFastaHeaderTemplate = "{primaryKey}",
+                sequenceSymbolType = SequenceSymbolType.AMINO_ACID,
+                includeReference = true,
+            )
+        }
+
+        assertThat(exception.message, equalTo("Unknown gene: unknownGene"))
+        verify(exactly = 0) { rhyDbClientMock.sendQuery(any<RhyDbQuery<SequenceData>>()) }
+    }
+
+    @Test
+    fun `GIVEN includeReference AND unknown segment THEN bad request without querying`() {
+        every { rhyDbFilterExpressionMapperMock.map(any<CommonSequenceFilters>()) } returns True
+        every { referenceGenomeSchemaMock.getSequenceNameFromCaseInsensitiveName(any()) } answers { firstArg() }
+
+        val exception = assertThrows<BadRequestException> {
+            underTest.getGenomicSequence(
+                sequenceFilters = sequenceFiltersRequest(sequenceFilters = emptyMap()),
+                sequenceType = SequenceType.ALIGNED,
+                sequenceNames = listOf("unknownSegment"),
+                rawFastaHeaderTemplate = "{primaryKey}",
+                sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+                includeReference = true,
+            )
+        }
+
+        assertThat(exception.message, equalTo("Unknown segment: unknownSegment"))
+        verify(exactly = 0) { rhyDbClientMock.sendQuery(any<RhyDbQuery<SequenceData>>()) }
     }
 
     @Test
