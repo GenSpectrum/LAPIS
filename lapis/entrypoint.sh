@@ -21,4 +21,4 @@ GENERAL_OPTS="$ARROW_OPTS -jar app.jar \
 CMD="java $DEFAULT_JVM_OPTS $JVM_OPTS $GENERAL_OPTS"
 echo Running application with command:
 echo "$CMD"
-$CMD
+exec $CMD
