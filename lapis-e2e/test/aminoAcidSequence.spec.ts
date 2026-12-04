@@ -126,6 +126,37 @@ describe('The /alignedAminoAcidSequence endpoint', () => {
       const text = await response.text();
       expect(text.split('\n')[0]).to.equal('>key=key_1408408|2021-03-18|Switzerland|S');
     });
+
+    it('should return the reference as first record when includeReference is true', async () => {
+      const result = await lapisClient.postAlignedAminoAcidSequence({
+        gene: 'S',
+        aminoAcidSequenceRequest: {
+          orderBy: [{ field: 'primaryKey', type: 'ascending' }],
+          limit: 2,
+          offset: 1,
+          includeReference: true,
+          dataFormat: 'JSON',
+        },
+      });
+
+      expect(result).to.have.length(3);
+      expect(result[0].primaryKey).to.equal('reference');
+      expect(result[0].s).to.have.length(1274);
+      expect(result[1].primaryKey).to.not.equal('reference');
+    });
+
+    it('should return the reference as first FASTA record when includeReference is true', async () => {
+      const urlParams = new URLSearchParams({ includeReference: 'true', limit: '1' });
+
+      const response = await fetch(`${basePath}/sample/alignedAminoAcidSequences/S?${urlParams}`);
+
+      const text = await response.text();
+      expect(response.status, text).to.equal(200);
+      const lines = text.split('\n');
+      expect(lines[0]).to.equal('>reference');
+      expect(lines[1]).to.have.length(1274);
+      expect(lines[2]).to.match(/^>key_/);
+    });
   });
 
   describe('when getting all sequences', () => {
@@ -218,6 +249,25 @@ describe('The /alignedAminoAcidSequence endpoint', () => {
       const text = await response.text();
       expect(response.status, text).to.equal(200);
       expect(text.split('\n')[0]).to.equal('>key=key_1408408|2021-03-18|Switzerland|E');
+    });
+
+    it('should return the references of the requested genes first when includeReference is true', async () => {
+      const result = await lapisClient.postAllAlignedAminoAcidSequences({
+        allAminoAcidSequenceRequest: {
+          dataFormat: 'JSON',
+          genes: ['E', 'ORF1a'],
+          orderBy: [{ field: 'primaryKey', type: 'ascending' }],
+          limit: 1,
+          includeReference: true,
+        },
+      });
+
+      expect(result).to.have.length(2);
+      expect(result[0].primaryKey).to.equal('reference');
+      expect(result[0].e).to.have.length(76);
+      expect(result[0].oRF1a).to.have.length(4401);
+      expect(result[0].s).to.be.undefined;
+      expect(result[1].primaryKey).to.equal('key_1001493');
     });
   });
 });

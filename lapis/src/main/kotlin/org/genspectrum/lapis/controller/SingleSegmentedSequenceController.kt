@@ -13,8 +13,8 @@ import org.genspectrum.lapis.model.RhyDbQueryModel
 import org.genspectrum.lapis.model.SequenceSymbolType
 import org.genspectrum.lapis.openApi.AminoAcidInsertions
 import org.genspectrum.lapis.openApi.AminoAcidMutations
-import org.genspectrum.lapis.openApi.LapisNucleotideSequenceResponse
 import org.genspectrum.lapis.openApi.IncludeReferenceParam
+import org.genspectrum.lapis.openApi.LapisNucleotideSequenceResponse
 import org.genspectrum.lapis.openApi.Limit
 import org.genspectrum.lapis.openApi.NUCLEOTIDE_SEQUENCE_REQUEST_SCHEMA
 import org.genspectrum.lapis.openApi.NucleotideFastaHeaderTemplateParam
