@@ -32,7 +32,7 @@ See [Customizable FASTA headers](../concepts/customizable-fasta-headers) for det
 
 Set `includeReference` to `true` to get the reference sequence(s) as the first record(s) of a sequence response.
 The reference record has the primary key `reference` and no other metadata.
-In FASTA, it is therefore headed `>reference` by default
+In FASTA, it is always headed `>reference`, independent of the `fastaHeaderTemplate`
 (or `>reference|<segment>` / `>reference|<gene>` when requesting multiple sequences).
 
 :::note

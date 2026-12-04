@@ -638,7 +638,7 @@ class RhyDbQueryModelTest {
     }
 
     @Test
-    fun `GIVEN includeReference WHEN getting genomic sequences THEN reference record comes first`() {
+    fun `GIVEN includeReference WHEN getting genomic sequences THEN reference record is separate from samples`() {
         val sampleRecord = SequenceData(
             mapOf(
                 "primaryKey" to StringNode("sample1"),
@@ -663,19 +663,14 @@ class RhyDbQueryModelTest {
         val expectedReferenceRecord = SequenceData(
             mapOf(
                 "primaryKey" to StringNode("reference"),
-                "date" to NullNode.instance,
                 "someSequenceName" to StringNode("ACGT"),
                 "otherSequenceName" to StringNode("TTGA"),
             ),
         )
-        assertThat(result.sequenceData.toList(), equalTo(listOf(expectedReferenceRecord, sampleRecord)))
-        assertThat(
-            result.fastaHeaderTemplate.fillTemplate(
-                values = expectedReferenceRecord,
-                sequenceName = "someSequenceName",
-            ),
-            equalTo("reference||someSequenceName"),
-        )
+        assertThat(result.referenceRecord, equalTo(expectedReferenceRecord))
+        assertThat(result.sequenceData.toList(), equalTo(listOf(sampleRecord)))
+        assertThat(result.referenceFastaHeader("someSequenceName"), equalTo("reference|someSequenceName"))
+        assertThat(result.referenceFastaHeader("otherSequenceName"), equalTo("reference|otherSequenceName"))
     }
 
     @Test
@@ -694,18 +689,18 @@ class RhyDbQueryModelTest {
         )
 
         assertThat(
-            result.sequenceData.toList(),
+            result.referenceRecord,
             equalTo(
-                listOf(
-                    SequenceData(
-                        mapOf(
-                            "primaryKey" to StringNode("reference"),
-                            "someSequenceName" to StringNode("ACGT"),
-                        ),
+                SequenceData(
+                    mapOf(
+                        "primaryKey" to StringNode("reference"),
+                        "someSequenceName" to StringNode("ACGT"),
                     ),
                 ),
             ),
         )
+        assertThat(result.sequenceData.toList(), equalTo(emptyList()))
+        assertThat(result.referenceFastaHeader("someSequenceName"), equalTo("reference"))
     }
 
     @Test
@@ -724,14 +719,12 @@ class RhyDbQueryModelTest {
         )
 
         assertThat(
-            result.sequenceData.toList(),
+            result.referenceRecord,
             equalTo(
-                listOf(
-                    SequenceData(
-                        mapOf(
-                            "primaryKey" to StringNode("reference"),
-                            "someGene" to StringNode("MKV"),
-                        ),
+                SequenceData(
+                    mapOf(
+                        "primaryKey" to StringNode("reference"),
+                        "someGene" to StringNode("MKV"),
                     ),
                 ),
             ),
@@ -759,6 +752,7 @@ class RhyDbQueryModelTest {
             includeReference = false,
         )
 
+        assertThat(result.referenceRecord, equalTo(null))
         assertThat(result.sequenceData.toList(), equalTo(listOf(sampleRecord)))
     }
 

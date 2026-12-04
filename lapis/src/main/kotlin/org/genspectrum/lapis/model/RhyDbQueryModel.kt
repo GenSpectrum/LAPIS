@@ -32,7 +32,6 @@ import org.genspectrum.lapis.rhydb.SequenceType
 import org.genspectrum.lapis.util.toUnalignedSequenceName
 import org.springframework.stereotype.Component
 import tools.jackson.databind.JsonNode
-import tools.jackson.databind.node.NullNode
 import tools.jackson.databind.node.StringNode
 import java.util.stream.Stream
 
@@ -234,7 +233,6 @@ class RhyDbQueryModel(
             true -> referenceRecord(
                 sequenceNames = cleanedSequenceNames,
                 sequenceSymbolType = sequenceSymbolType,
-                metadataFieldNames = fastaHeaderTemplate.metadataFieldNames,
             )
 
             false -> null
@@ -258,24 +256,18 @@ class RhyDbQueryModel(
         )
 
         return SequencesResponse(
-            sequenceData = when (referenceRecord) {
-                null -> sequenceData
-                else -> Stream.concat(Stream.of(referenceRecord), sequenceData)
-            },
+            sequenceData = sequenceData,
             requestedSequenceNames = cleanedSequenceNames,
             fastaHeaderTemplate = fastaHeaderTemplate,
+            referenceRecord = referenceRecord,
         )
     }
 
     private fun referenceRecord(
         sequenceNames: List<String>,
         sequenceSymbolType: SequenceSymbolType,
-        metadataFieldNames: List<String>,
     ): SequenceData {
-        val values = mutableMapOf<String, JsonNode>()
-
-        metadataFieldNames.forEach { values[it] = NullNode.instance }
-        values[primaryKey] = StringNode(REFERENCE_RECORD_PRIMARY_KEY)
+        val values = mutableMapOf<String, JsonNode>(primaryKey to StringNode(REFERENCE_RECORD_PRIMARY_KEY))
 
         sequenceNames.forEach { name ->
             val (sequences, kind) = when (sequenceSymbolType) {
@@ -433,4 +425,11 @@ data class SequencesResponse(
     val sequenceData: Stream<SequenceData>,
     val requestedSequenceNames: List<String>,
     val fastaHeaderTemplate: FastaHeaderTemplate,
-)
+    val referenceRecord: SequenceData? = null,
+) {
+    fun referenceFastaHeader(sequenceName: String) =
+        when (requestedSequenceNames.size) {
+            1 -> REFERENCE_RECORD_PRIMARY_KEY
+            else -> "$REFERENCE_RECORD_PRIMARY_KEY|$sequenceName"
+        }
+}

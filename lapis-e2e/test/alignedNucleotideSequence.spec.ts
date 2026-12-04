@@ -179,6 +179,22 @@ describe('The /alignedNucleotideSequence endpoint', () => {
       expect(lines[2]).to.match(/^>key_/);
     });
 
+    it('should use the fixed reference header regardless of the fasta header template', async () => {
+      const urlParams = new URLSearchParams({
+        includeReference: 'true',
+        fastaHeaderTemplate: 'key={primaryKey}|{date}',
+        limit: '1',
+      });
+
+      const response = await fetch(`${basePath}/sample/alignedNucleotideSequences?${urlParams}`);
+
+      const text = await response.text();
+      expect(response.status, text).to.equal(200);
+      const lines = text.split('\n');
+      expect(lines[0]).to.equal('>reference');
+      expect(lines[2]).to.match(/^>key=key_/);
+    });
+
     it('should return bad request when includeReference is not a boolean', async () => {
       const response = await fetch(`${basePath}/sample/alignedNucleotideSequences`, {
         method: 'POST',

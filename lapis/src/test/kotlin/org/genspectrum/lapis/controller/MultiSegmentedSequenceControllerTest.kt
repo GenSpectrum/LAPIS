@@ -11,6 +11,7 @@ import org.genspectrum.lapis.model.RhyDbQueryModel
 import org.genspectrum.lapis.model.SequenceSymbolType
 import org.genspectrum.lapis.model.SequencesResponse
 import org.genspectrum.lapis.request.SEGMENTS_PROPERTY
+import org.genspectrum.lapis.response.SequenceData
 import org.genspectrum.lapis.rhydb.DataVersion
 import org.genspectrum.lapis.rhydb.SequenceType
 import org.hamcrest.Matchers.startsWith
@@ -30,6 +31,7 @@ import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import tools.jackson.databind.node.StringNode
 import java.util.stream.Stream
 
 private const val SEGMENT_NAME = "otherSegment"
@@ -383,6 +385,34 @@ class MultiSegmentedSequenceControllerTest(
                 .param("includeReference", "true"),
         )
             .andExpect(status().isOk)
+    }
+
+    @Test
+    fun `GIVEN a reference record for several segments WHEN requesting FASTA THEN headers carry the segment`() {
+        every {
+            rhyDbQueryModelMock.getGenomicSequence(
+                sequenceFilters = sequenceFiltersRequest(sequenceFilters = emptyMap(), includeReference = true),
+                sequenceType = SequenceType.ALIGNED,
+                sequenceNames = listOf("someSegment", SEGMENT_NAME),
+                rawFastaHeaderTemplate = "{primaryKey}|{.segment}",
+                sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+                includeReference = true,
+            )
+        } returns arbitraryOkResponse.copy(
+            sequenceData = Stream.empty(),
+            requestedSequenceNames = listOf("someSegment", SEGMENT_NAME),
+            referenceRecord = SequenceData(
+                mapOf(
+                    "primaryKey" to StringNode("reference"),
+                    "someSegment" to StringNode("AAA"),
+                    SEGMENT_NAME to StringNode("CCC"),
+                ),
+            ),
+        )
+
+        mockMvc.perform(getSample(ALIGNED_NUCLEOTIDE_SEQUENCES_ROUTE).param("includeReference", "true"))
+            .andExpect(status().isOk)
+            .andExpect(content().string(">reference|someSegment\nAAA\n>reference|$SEGMENT_NAME\nCCC\n"))
     }
 
     @Test

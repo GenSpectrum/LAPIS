@@ -174,8 +174,8 @@ Endpoints:
 
 The sequence endpoints (`alignedNucleotideSequences`, `unalignedNucleotideSequences`, `alignedAminoAcidSequences`)
 also accept `includeReference` (default `false`).
-When `true`, the reference sequence(s) are returned as the first record with the primary key `reference`
-(FASTA header `>reference` by default). The reference record ignores filters, `orderBy`, `limit` and `offset`.
+When `true`, the reference sequence(s) are returned as the first record with the primary key `reference`.
+The reference record ignores filters, `orderBy`, `limit` and `offset`.
 
 ### Time Series
 

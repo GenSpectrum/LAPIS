@@ -126,7 +126,9 @@ Set to true to make your browser trigger a download instead of showing the respo
 const val INCLUDE_REFERENCE_DESCRIPTION =
     """
 Set to true to prepend the reference sequence(s) as the first record of the response.
-The reference record has the primary key 'reference' and all other metadata fields are empty.
+The reference record has the primary key 'reference' and no other metadata.
+In FASTA, its header is always 'reference' (or 'reference|<sequence name>' when requesting several sequences),
+regardless of the 'fastaHeaderTemplate'.
 It is not affected by 'limit', 'offset', 'orderBy' or any filter, 
 i.e. it is also returned when no sample matches the filters or when requesting a page with an offset.
 """
