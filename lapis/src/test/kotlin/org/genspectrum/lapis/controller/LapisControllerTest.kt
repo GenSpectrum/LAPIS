@@ -428,6 +428,56 @@ class LapisControllerTest(
             .andExpect(status().isOk)
     }
 
+    @Test
+    fun `WHEN getting aligned amino acid sequence with includeReference THEN passes flag to model`() {
+        every {
+            rhyDbQueryModelMock.getGenomicSequence(
+                sequenceFilters = sequenceFiltersRequest(sequenceFilters = emptyMap(), includeReference = true),
+                sequenceType = SequenceType.ALIGNED,
+                sequenceNames = listOf("gene1"),
+                rawFastaHeaderTemplate = "{primaryKey}",
+                sequenceSymbolType = SequenceSymbolType.AMINO_ACID,
+                includeReference = true,
+            )
+        } returns SequencesResponse(
+            sequenceData = Stream.empty(),
+            requestedSequenceNames = listOf("gene1"),
+            fastaHeaderTemplate = FastaHeaderTemplate("", emptySet()),
+        )
+
+        mockMvc.perform(getSample("$ALIGNED_AMINO_ACID_SEQUENCES_ROUTE/gene1").param("includeReference", "true"))
+            .andExpect(status().isOk)
+    }
+
+    @Test
+    fun `WHEN posting all aligned amino acid sequences with includeReference THEN passes flag to model`() {
+        every {
+            rhyDbQueryModelMock.getGenomicSequence(
+                sequenceFilters = sequenceFiltersRequestWithGenes(
+                    sequenceFilters = emptyMap(),
+                    genes = listOf("gene1"),
+                    includeReference = true,
+                ),
+                sequenceType = SequenceType.ALIGNED,
+                sequenceNames = listOf("gene1"),
+                rawFastaHeaderTemplate = "{primaryKey}|{.gene}",
+                sequenceSymbolType = SequenceSymbolType.AMINO_ACID,
+                includeReference = true,
+            )
+        } returns SequencesResponse(
+            sequenceData = Stream.empty(),
+            requestedSequenceNames = listOf("gene1"),
+            fastaHeaderTemplate = FastaHeaderTemplate("", emptySet()),
+        )
+
+        mockMvc.perform(
+            postSample(ALIGNED_AMINO_ACID_SEQUENCES_ROUTE)
+                .contentType(APPLICATION_JSON)
+                .content("""{"$GENES_PROPERTY": ["gene1"], "includeReference": true}"""),
+        )
+            .andExpect(status().isOk)
+    }
+
     private companion object {
         @JvmStatic
         val standardRequests = listOf(

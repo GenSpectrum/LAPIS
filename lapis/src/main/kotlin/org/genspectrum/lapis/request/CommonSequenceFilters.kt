@@ -5,6 +5,7 @@ import org.springframework.util.MultiValueMap
 import tools.jackson.databind.DeserializationContext
 import tools.jackson.databind.JsonNode
 import tools.jackson.databind.node.ArrayNode
+import tools.jackson.databind.node.BooleanNode
 import tools.jackson.databind.node.JsonNodeType
 import tools.jackson.databind.node.NullNode
 import tools.jackson.databind.node.StringNode
@@ -180,6 +181,15 @@ fun getValueNode(value: JsonNode): String? {
     }
     return value.asString()
 }
+
+fun parseIncludeReferenceParameter(node: JsonNode): Boolean =
+    when (val includeReference = node.get(INCLUDE_REFERENCE_PROPERTY)) {
+        null, is NullNode -> false
+        is BooleanNode -> includeReference.booleanValue()
+        else -> throw BadRequestException(
+            "$INCLUDE_REFERENCE_PROPERTY must be a boolean or null, ${butWas(includeReference)}",
+        )
+    }
 
 fun parseFastaHeaderTemplateParameter(node: JsonNode) =
     when (val fastaHeaderTemplate = node.get(FASTA_HEADER_TEMPLATE_PROPERTY)) {
