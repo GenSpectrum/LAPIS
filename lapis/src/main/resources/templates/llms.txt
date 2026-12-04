@@ -172,6 +172,11 @@ Endpoints:
 - [sample/aminoAcidInsertions](sample/aminoAcidInsertions): List amino acid insertions.
   Shows how often which insertion of amino acids occurred in the amino acid sequences for the given filters.
 
+The sequence endpoints (`alignedNucleotideSequences`, `unalignedNucleotideSequences`, `alignedAminoAcidSequences`)
+also accept `includeReference` (default `false`).
+When `true`, the reference sequence(s) are returned as the first record with the primary key `reference`
+(FASTA header `>reference` by default). The reference record ignores filters, `orderBy`, `limit` and `offset`.
+
 ### Time Series
 
 These endpoints are mainly built for specialized display components that show time series data in a tabular form.
