@@ -652,7 +652,9 @@ class RhyDbQueryModelTest {
         )
         every { rhyDbClientMock.sendQuery(any<RhyDbQuery<SequenceData>>()) } returns Stream.of(sampleRecord)
         every { rhyDbFilterExpressionMapperMock.map(any<CommonSequenceFilters>()) } returns True
-        every { referenceGenomeSchemaMock.getSequenceNameFromCaseInsensitiveName(any()) } answers { firstArg() }
+        every { referenceGenomeSchemaMock.getNucleotideSequence(any()) } answers {
+            ReferenceSequenceSchema(firstArg())
+        }
 
         val result = underTest.getGenomicSequence(
             sequenceFilters = sequenceFiltersRequest(sequenceFilters = emptyMap()),
@@ -680,7 +682,9 @@ class RhyDbQueryModelTest {
     fun `GIVEN includeReference AND no samples WHEN getting genomic sequences THEN only reference record`() {
         every { rhyDbClientMock.sendQuery(any<RhyDbQuery<SequenceData>>()) } returns Stream.empty()
         every { rhyDbFilterExpressionMapperMock.map(any<CommonSequenceFilters>()) } returns True
-        every { referenceGenomeSchemaMock.getSequenceNameFromCaseInsensitiveName(any()) } answers { firstArg() }
+        every { referenceGenomeSchemaMock.getNucleotideSequence(any()) } answers {
+            ReferenceSequenceSchema(firstArg())
+        }
 
         val result = underTest.getGenomicSequence(
             sequenceFilters = sequenceFiltersRequest(sequenceFilters = emptyMap()),
@@ -710,7 +714,7 @@ class RhyDbQueryModelTest {
     fun `GIVEN includeReference AND amino acid sequences WHEN getting genomic sequences THEN uses gene sequence`() {
         every { rhyDbClientMock.sendQuery(any<RhyDbQuery<SequenceData>>()) } returns Stream.empty()
         every { rhyDbFilterExpressionMapperMock.map(any<CommonSequenceFilters>()) } returns True
-        every { referenceGenomeSchemaMock.getSequenceNameFromCaseInsensitiveName(any()) } answers { firstArg() }
+        every { referenceGenomeSchemaMock.getGene(any()) } answers { ReferenceSequenceSchema(firstArg()) }
 
         val result = underTest.getGenomicSequence(
             sequenceFilters = sequenceFiltersRequest(sequenceFilters = emptyMap()),
@@ -744,7 +748,9 @@ class RhyDbQueryModelTest {
         )
         every { rhyDbClientMock.sendQuery(any<RhyDbQuery<SequenceData>>()) } returns Stream.of(sampleRecord)
         every { rhyDbFilterExpressionMapperMock.map(any<CommonSequenceFilters>()) } returns True
-        every { referenceGenomeSchemaMock.getSequenceNameFromCaseInsensitiveName(any()) } answers { firstArg() }
+        every { referenceGenomeSchemaMock.getNucleotideSequence(any()) } answers {
+            ReferenceSequenceSchema(firstArg())
+        }
 
         val result = underTest.getGenomicSequence(
             sequenceFilters = sequenceFiltersRequest(sequenceFilters = emptyMap()),
@@ -765,7 +771,9 @@ class RhyDbQueryModelTest {
         every { rhyDbClientMock.sendQuery(any<RhyDbQuery<SequenceData>>()) } returns
             Stream.empty<SequenceData>().onClose { closed = true }
         every { rhyDbFilterExpressionMapperMock.map(any<CommonSequenceFilters>()) } returns True
-        every { referenceGenomeSchemaMock.getSequenceNameFromCaseInsensitiveName(any()) } answers { firstArg() }
+        every { referenceGenomeSchemaMock.getNucleotideSequence(any()) } answers {
+            ReferenceSequenceSchema(firstArg())
+        }
 
         underTest.getGenomicSequence(
             sequenceFilters = sequenceFiltersRequest(sequenceFilters = emptyMap()),
@@ -794,6 +802,7 @@ class RhyDbQueryModelTest {
             rhyDbClient = rhyDbClientMock,
             rhyDbFilterExpressionMapper = rhyDbFilterExpressionMapperMock,
             referenceGenomeSchema = referenceGenomeSchemaMock,
+            referenceGenome = referenceGenome,
             fastaHeaderTemplateParser = fastaHeaderTemplateParser,
             databaseConfig = testDatabaseConfig,
         )
@@ -825,6 +834,7 @@ class RhyDbQueryModelTest {
             rhyDbClient = rhyDbClientMock,
             rhyDbFilterExpressionMapper = rhyDbFilterExpressionMapperMock,
             referenceGenomeSchema = referenceGenomeSchemaMock,
+            referenceGenome = referenceGenome,
             fastaHeaderTemplateParser = fastaHeaderTemplateParser,
             databaseConfig = testDatabaseConfig,
         )
