@@ -860,7 +860,7 @@ class RhyDbClientAndCacheInvalidatorTest(
 
     @Test
     fun `GIVEN connection breaks before headers on first query attempt THEN retries once and returns result`() {
-        val query = RhyDbQuery(RhyDbAction.aggregated(), True)
+        val query = RhyDbQuery(RhyDbAction.details(), True)
 
         MockServerClient("localhost", MOCK_SERVER_PORT)
             .`when`(queryRequest(), Times.once())
@@ -877,7 +877,7 @@ class RhyDbClientAndCacheInvalidatorTest(
 
     @Test
     fun `GIVEN connection always breaks before headers THEN retries exactly once and then fails`() {
-        val query = RhyDbQuery(RhyDbAction.aggregated(), True)
+        val query = RhyDbQuery(RhyDbAction.details(), True)
 
         MockServerClient("localhost", MOCK_SERVER_PORT)
             .`when`(queryRequest())
