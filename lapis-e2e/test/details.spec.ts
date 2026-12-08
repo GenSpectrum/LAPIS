@@ -350,6 +350,24 @@ key_1002052
     expect(result).to.have.nested.property('data[0].division', 'Schwyz');
   });
 
+  it('should paginate a seeded random order without overlapping pages', async () => {
+    const request = { orderBy: { random: 123 }, fields: ['primaryKey'] };
+    const fullResult = await lapisClient.postDetails({ detailsPostRequest: request });
+    const fullKeys = fullResult.data.map(row => row.primaryKey);
+    const pages = await Promise.all(
+      Array.from({ length: 10 }, (_, page) =>
+        lapisClient.postDetails({
+          detailsPostRequest: { ...request, limit: 10, offset: page * 10 },
+        })
+      )
+    );
+    const pagedKeys = pages.flatMap(page => page.data.map(row => row.primaryKey));
+
+    expect(fullKeys).to.have.length(100);
+    expect(new Set(pagedKeys).size).to.equal(100);
+    expect(pagedKeys).to.deep.equal(fullKeys);
+  });
+
   it('should order by random even with multiple fields', async () => {
     const result = await lapisClient.postDetails({
       detailsPostRequest: {

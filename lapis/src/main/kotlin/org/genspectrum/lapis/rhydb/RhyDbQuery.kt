@@ -61,7 +61,7 @@ sealed class RhyDbAction<ResponseType>(
 
     /**
      * Appends all of this action's pipeline steps to [pipeline]: [applyOwnSteps] followed by the steps common to
-     * every action (`order`, `offset`, `randomize`, `limit`), derived from [CommonActionFields].
+     * every action (`order`, `randomize`, `offset`, `limit`), derived from [CommonActionFields].
      */
     fun applySteps(pipeline: PipelineBuilder) =
         pipeline
@@ -73,12 +73,12 @@ sealed class RhyDbAction<ResponseType>(
         if (orderByFields.isNotEmpty()) {
             result = result.order(by = orderByFields.map { toSaneQl(it) })
         }
-        offset?.let { result = result.offset(it) }
         when (val randomize = randomize) {
             is RandomizeConfig.Enabled -> result = result.randomize()
             is RandomizeConfig.WithSeed -> result = result.randomize(seed = randomize.seed)
             is RandomizeConfig.Disabled, null -> {}
         }
+        offset?.let { result = result.offset(it) }
         limit?.let { result = result.limit(it) }
         return result
     }
