@@ -902,7 +902,10 @@ class RhyDbClientAndCacheInvalidatorTest(
 
         assertThrows<RhyDbTimeoutException> { rhyDbClient.callInfo(Duration.ofMillis(50)) }
 
-        mockServer.verify(request().withMethod("GET").withPath("/info"), VerificationTimes.exactly(1))
+        mockServer.verify(
+            request().withMethod("GET").withPath("/info").withHeader("X-Request-Id", REQUEST_ID_VALUE),
+            VerificationTimes.exactly(1),
+        )
     }
 
     private fun queryRequest() =
