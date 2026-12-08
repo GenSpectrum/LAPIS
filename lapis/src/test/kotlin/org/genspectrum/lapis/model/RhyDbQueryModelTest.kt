@@ -11,6 +11,7 @@ import org.genspectrum.lapis.config.ReferenceGenome
 import org.genspectrum.lapis.config.ReferenceGenomeSchema
 import org.genspectrum.lapis.config.ReferenceSequence
 import org.genspectrum.lapis.config.ReferenceSequenceSchema
+import org.genspectrum.lapis.controller.BadRequestException
 import org.genspectrum.lapis.controller.mutationData
 import org.genspectrum.lapis.controller.mutationProportionsRequest
 import org.genspectrum.lapis.controller.sequenceFiltersRequest
@@ -46,6 +47,10 @@ import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.MethodSource
 import tools.jackson.databind.node.NullNode
 import tools.jackson.databind.node.StringNode
 import java.util.stream.Stream
@@ -553,8 +558,8 @@ class RhyDbQueryModelTest {
     fun `getGenomicSequence calls the RHYDB client with a sequence action`() {
         every { rhyDbClientMock.sendQuery(any<RhyDbQuery<SequenceData>>()) } returns Stream.empty()
         every { rhyDbFilterExpressionMapperMock.map(any<CommonSequenceFilters>()) } returns True
-        every { referenceGenomeSchemaMock.getSequenceNameFromCaseInsensitiveName("someSequenceName") } returns
-            "someSequenceName"
+        every { referenceGenomeSchemaMock.getNucleotideSequence("someSequenceName") } returns
+            ReferenceSequenceSchema("someSequenceName")
 
         underTest.getGenomicSequence(
             sequenceFilters = SequenceFiltersRequest(
@@ -613,8 +618,8 @@ class RhyDbQueryModelTest {
             ),
             sequenceType = SequenceType.UNALIGNED,
             sequenceNames = listOf("segment1", "segment2"),
-            rawFastaHeaderTemplate = "{primaryKey}{date}{.gene}",
-            sequenceSymbolType = SequenceSymbolType.AMINO_ACID,
+            rawFastaHeaderTemplate = "{primaryKey}{date}{.segment}",
+            sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
         )
 
         verify {
@@ -774,6 +779,78 @@ class RhyDbQueryModelTest {
         assertThat(closed, equalTo(true))
     }
 
+    @ParameterizedTest
+    @MethodSource("invalidSequenceNames")
+    fun `GIVEN a name that is not a valid sequence of the requested type WHEN getting genomic sequences THEN throws`(
+        sequenceName: String,
+        sequenceSymbolType: SequenceSymbolType,
+        expectedMessage: String,
+    ) {
+        referenceGenomeSchemaMock = ReferenceGenomeSchema(
+            nucleotideSequences = listOf(ReferenceSequenceSchema("segment1"), ReferenceSequenceSchema("segment2")),
+            genes = listOf(ReferenceSequenceSchema("gene1"), ReferenceSequenceSchema("gene2")),
+        )
+        underTest = RhyDbQueryModel(
+            rhyDbClient = rhyDbClientMock,
+            rhyDbFilterExpressionMapper = rhyDbFilterExpressionMapperMock,
+            referenceGenomeSchema = referenceGenomeSchemaMock,
+            fastaHeaderTemplateParser = fastaHeaderTemplateParser,
+            databaseConfig = testDatabaseConfig,
+        )
+
+        val exception = assertThrows<BadRequestException> {
+            underTest.getGenomicSequence(
+                sequenceFilters = sequenceFiltersRequest(sequenceFilters = emptyMap()),
+                sequenceType = SequenceType.ALIGNED,
+                sequenceNames = listOf(sequenceName),
+                rawFastaHeaderTemplate = "{primaryKey}",
+                sequenceSymbolType = sequenceSymbolType,
+            )
+        }
+
+        assertThat(exception.message, equalTo(expectedMessage))
+        verify(exactly = 0) { rhyDbClientMock.sendQuery(any<RhyDbQuery<SequenceData>>()) }
+    }
+
+    @Test
+    fun `GIVEN case-insensitive names WHEN getting genomic sequences THEN uses canonical names`() {
+        every { rhyDbClientMock.sendQuery(any<RhyDbQuery<SequenceData>>()) } returns Stream.empty()
+        every { rhyDbFilterExpressionMapperMock.map(any<CommonSequenceFilters>()) } returns True
+
+        referenceGenomeSchemaMock = ReferenceGenomeSchema(
+            nucleotideSequences = listOf(ReferenceSequenceSchema("Segment1")),
+            genes = listOf(ReferenceSequenceSchema("Gene1")),
+        )
+        underTest = RhyDbQueryModel(
+            rhyDbClient = rhyDbClientMock,
+            rhyDbFilterExpressionMapper = rhyDbFilterExpressionMapperMock,
+            referenceGenomeSchema = referenceGenomeSchemaMock,
+            fastaHeaderTemplateParser = fastaHeaderTemplateParser,
+            databaseConfig = testDatabaseConfig,
+        )
+
+        underTest.getGenomicSequence(
+            sequenceFilters = sequenceFiltersRequest(sequenceFilters = emptyMap()),
+            sequenceType = SequenceType.ALIGNED,
+            sequenceNames = listOf("gEnE1"),
+            rawFastaHeaderTemplate = "{primaryKey}",
+            sequenceSymbolType = SequenceSymbolType.AMINO_ACID,
+        )
+
+        verify {
+            rhyDbClientMock.sendQuery(
+                RhyDbQuery(
+                    RhyDbAction.genomicSequence(
+                        type = SequenceType.ALIGNED,
+                        sequenceNames = listOf("Gene1"),
+                        additionalFields = listOf("primaryKey"),
+                    ),
+                    True,
+                ),
+            )
+        }
+    }
+
     @Test
     fun `getAggregated splits plain and computed fields into groupByFields and computedFields`() {
         every { rhyDbClientMock.sendQuery(any<RhyDbQuery<AggregationData>>()) } returns Stream.empty()
@@ -874,5 +951,32 @@ class RhyDbQueryModelTest {
                 ),
             )
         }
+    }
+
+    companion object {
+        @JvmStatic
+        fun invalidSequenceNames() =
+            Stream.of(
+                Arguments.of(
+                    "primaryKey",
+                    SequenceSymbolType.NUCLEOTIDE,
+                    "Unknown segment 'primaryKey', known segments are: segment1, segment2",
+                ),
+                Arguments.of(
+                    "gene1",
+                    SequenceSymbolType.NUCLEOTIDE,
+                    "Unknown segment 'gene1', known segments are: segment1, segment2",
+                ),
+                Arguments.of(
+                    "primaryKey",
+                    SequenceSymbolType.AMINO_ACID,
+                    "Unknown gene 'primaryKey', known genes are: gene1, gene2",
+                ),
+                Arguments.of(
+                    "segment1",
+                    SequenceSymbolType.AMINO_ACID,
+                    "Unknown gene 'segment1', known genes are: gene1, gene2",
+                ),
+            )
     }
 }
