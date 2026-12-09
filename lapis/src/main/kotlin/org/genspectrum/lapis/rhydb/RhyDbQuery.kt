@@ -61,7 +61,7 @@ sealed class RhyDbAction<ResponseType>(
 
     /**
      * Appends all of this action's pipeline steps to [pipeline]: [applyOwnSteps] followed by the steps common to
-     * every action (`order`, `randomize`, `offset`, `limit`), derived from [CommonActionFields].
+     * every action (`order`, `offset`, `randomize`, `limit`), derived from [CommonActionFields].
      */
     fun applySteps(pipeline: PipelineBuilder) =
         pipeline

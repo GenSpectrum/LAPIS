@@ -354,6 +354,7 @@ key_1002052
     const request = { orderBy: { random: 123 }, fields: ['primaryKey'] };
     const fullResult = await lapisClient.postDetails({ detailsPostRequest: request });
     const fullKeys = fullResult.data.map(row => row.primaryKey);
+
     const pages = await Promise.all(
       Array.from({ length: 10 }, (_, page) =>
         lapisClient.postDetails({
@@ -366,6 +367,7 @@ key_1002052
     expect(fullKeys).to.have.length(100);
     expect(new Set(pagedKeys).size).to.equal(100);
     expect(pagedKeys).to.deep.equal(fullKeys);
+    expect(fullKeys.slice(0, 10)).to.deep.equal(pagedKeys[0]);
   });
 
   it('should order by random even with multiple fields', async () => {
