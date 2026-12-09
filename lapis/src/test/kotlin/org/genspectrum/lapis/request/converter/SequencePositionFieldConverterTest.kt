@@ -82,4 +82,23 @@ class SequencePositionFieldConverterTest {
 
         assertThat(result, equalTo(SequencePositionField("S", 1)))
     }
+
+    @Test
+    fun `GIVEN sequence names containing hyphens THEN tryConvert resolves the position`() {
+        val converter = SequencePositionFieldConverter(
+            referenceGenomeSchema = ReferenceGenomeSchema(
+                nucleotideSequences = listOf(ReferenceSequenceSchema("DENV-1"), ReferenceSequenceSchema("E-DENV-2")),
+                genes = listOf(ReferenceSequenceSchema("M2-1")),
+            ),
+        )
+
+        assertThat(converter.tryConvert("DENV-1[100]"), equalTo(SequencePositionField("DENV-1", 100)))
+        assertThat(converter.tryConvert("e-denv-2[5]"), equalTo(SequencePositionField("E-DENV-2", 5)))
+        assertThat(converter.tryConvert("M2-1[7]"), equalTo(SequencePositionField("M2-1", 7)))
+    }
+
+    @Test
+    fun `GIVEN an unknown hyphenated sequence name THEN tryConvert throws`() {
+        assertThrows<BadRequestException> { multiSegmentedConverter.tryConvert("DENV-1[1]") }
+    }
 }
