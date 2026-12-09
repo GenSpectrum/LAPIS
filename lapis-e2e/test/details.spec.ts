@@ -367,7 +367,9 @@ key_1002052
     expect(fullKeys).to.have.length(100);
     expect(new Set(pagedKeys).size).to.equal(100);
     expect(pagedKeys).to.deep.equal(fullKeys);
-    expect(fullKeys.slice(0, 10)).to.deep.equal(pagedKeys[0]);
+
+    const firstPageKeys = pages[0].data.map(row => row.primaryKey);
+    expect(fullKeys.slice(0, 10)).to.deep.equal(firstPageKeys);
   });
 
   it('should order by random even with multiple fields', async () => {
