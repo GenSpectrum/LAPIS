@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.4](https://github.com/GenSpectrum/LAPIS/compare/v0.9.3...v0.9.4) (2026-12-10)
+
+
+### Bug Fixes
+
+* **lapis:** exec java in entrypoint so SIGTERM reaches the JVM ([#1987](https://github.com/GenSpectrum/LAPIS/issues/1987)) ([8fc1b94](https://github.com/GenSpectrum/LAPIS/commit/8fc1b94682bbf50e83cb155500d55e4cdfc60c5c))
+
 ## [0.9.3](https://github.com/GenSpectrum/LAPIS/compare/v0.9.2...v0.9.3) (2026-11-18)
 
 
