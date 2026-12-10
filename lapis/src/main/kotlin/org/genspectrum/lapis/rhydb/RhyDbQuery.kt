@@ -73,12 +73,12 @@ sealed class RhyDbAction<ResponseType>(
         if (orderByFields.isNotEmpty()) {
             result = result.order(by = orderByFields.map { toSaneQl(it) })
         }
-        offset?.let { result = result.offset(it) }
         when (val randomize = randomize) {
             is RandomizeConfig.Enabled -> result = result.randomize()
             is RandomizeConfig.WithSeed -> result = result.randomize(seed = randomize.seed)
             is RandomizeConfig.Disabled, null -> {}
         }
+        offset?.let { result = result.offset(it) }
         limit?.let { result = result.limit(it) }
         return result
     }
