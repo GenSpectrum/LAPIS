@@ -23,12 +23,12 @@
     "node": ">=24"
   },
   "dependencies": {
-    "@openapitools/openapi-generator-cli": "^2.44.0",
+    "@openapitools/openapi-generator-cli": "^2.44.1",
     "@types/chai": "^5.2.3",
     "@types/mocha": "^10.0.10",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "chai": "^6.3.0",
-    "js-yaml": "^5.5.0",
+    "js-yaml": "^5.6.0",
     "mocha": "^12.0.3",
     "prettier": "^3.10.2",
     "tsx": "^4.23.15",
