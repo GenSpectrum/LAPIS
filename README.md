@@ -47,7 +47,7 @@ The OpenAPI specification is available at `url.to.lapis:<port>/api-docs` (in JSO
 
 ## RhyDB Compatibility
 
-This table shows which LAPIS version is required for which RhyDB version.
+This table shows the minimum LAPIS version that is required for a RhyDB version.
 Higher versions will also work if they are not specified in the table.
 
 | LAPIS  | RhyDB  |
@@ -66,6 +66,9 @@ Higher versions will also work if they are not specified in the table.
 | 0.2.10 | 0.2.14 |
 | 0.2.1  | 0.2.0  |
 | 0.1    | 0.1.0  |
+
+The table works in both directions: Higher versions will also work, up until the next entry in the table.
+Example: Any LAPIS version within 0.8.5 <= v < 0.8.9 will work with any RhyDB version 0.13.0 <= v < 0.15.0.
 
 ## Repository Structure
 
