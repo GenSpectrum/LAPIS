@@ -3,6 +3,7 @@ package org.genspectrum.lapis.model
 import org.genspectrum.lapis.config.DatabaseConfig
 import org.genspectrum.lapis.config.ReferenceGenome
 import org.genspectrum.lapis.config.ReferenceGenomeSchema
+import org.genspectrum.lapis.controller.BadRequestException
 import org.genspectrum.lapis.request.AggregatedFiltersRequest
 import org.genspectrum.lapis.request.CommonSequenceFilters
 import org.genspectrum.lapis.request.ComputedField
@@ -225,8 +226,7 @@ class RhyDbQueryModel(
             template = rawFastaHeaderTemplate,
             sequenceSymbolType = sequenceSymbolType,
         )
-        val cleanedSequenceNames = sequenceNames
-            .map { referenceGenomeSchema.getSequenceNameFromCaseInsensitiveName(it) ?: it }
+        val cleanedSequenceNames = sequenceNames.map { resolveSequenceName(it, sequenceSymbolType) }
 
         val sequenceData = rhyDbClient.sendQuery(
             RhyDbQuery(
@@ -276,6 +276,25 @@ class RhyDbQueryModel(
 
         return SequenceData(values)
     }
+
+    private fun resolveSequenceName(
+        name: String,
+        sequenceSymbolType: SequenceSymbolType,
+    ): String =
+        when (sequenceSymbolType) {
+            SequenceSymbolType.NUCLEOTIDE ->
+                referenceGenomeSchema.getNucleotideSequence(name)?.name
+                    ?: throw BadRequestException(
+                        "Unknown segment '$name', known segments are: " +
+                            referenceGenomeSchema.getNucleotideSequenceNames().joinToString(", "),
+                    )
+            SequenceSymbolType.AMINO_ACID ->
+                referenceGenomeSchema.getGene(name)?.name
+                    ?: throw BadRequestException(
+                        "Unknown gene '$name', known genes are: " +
+                            referenceGenomeSchema.getGeneNames().joinToString(", "),
+                    )
+        }
 
     private fun mapSequenceNames(
         sequenceNames: List<String>,
