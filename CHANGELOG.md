@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.5](https://github.com/GenSpectrum/LAPIS/compare/v0.9.4...v0.9.5) (2026-12-17)
+
+
+### Bug Fixes
+
+* **lapis:** retry when connection to RhyDB was aborted (e.g. due to rolling update) ([#2002](https://github.com/GenSpectrum/LAPIS/issues/2002)) ([bbd8d0a](https://github.com/GenSpectrum/LAPIS/commit/bbd8d0a1f1c4dadca669616925263011885ef512))
+
 ## [0.9.4](https://github.com/GenSpectrum/LAPIS/compare/v0.9.3...v0.9.4) (2026-12-17)
 
 
