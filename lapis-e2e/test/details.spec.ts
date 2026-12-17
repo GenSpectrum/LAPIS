@@ -347,7 +347,7 @@ key_1002052
       },
     });
 
-    expect(result).to.have.nested.property('data[0].division', 'Schwyz');
+    expect(result).to.have.nested.property('data[0].primaryKey', 'key_1748395');
   });
 
   it('should order by random even with multiple fields', async () => {
