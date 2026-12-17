@@ -1,6 +1,7 @@
 package org.genspectrum.lapis.model
 
 import org.genspectrum.lapis.config.DatabaseConfig
+import org.genspectrum.lapis.config.ReferenceGenome
 import org.genspectrum.lapis.config.ReferenceGenomeSchema
 import org.genspectrum.lapis.request.AggregatedFiltersRequest
 import org.genspectrum.lapis.request.CommonSequenceFilters
@@ -29,7 +30,11 @@ import org.genspectrum.lapis.rhydb.RhyDbQuery
 import org.genspectrum.lapis.rhydb.SequenceType
 import org.genspectrum.lapis.util.toUnalignedSequenceName
 import org.springframework.stereotype.Component
+import tools.jackson.databind.JsonNode
+import tools.jackson.databind.node.StringNode
 import java.util.stream.Stream
+
+const val REFERENCE_RECORD_PRIMARY_KEY = "reference"
 
 private const val INSERTION_FIELD = "insertion"
 private val INSERTION_COMPONENT_FIELDS = listOf("sequenceName", "position", "insertedSymbols")
@@ -39,10 +44,12 @@ class RhyDbQueryModel(
     private val rhyDbClient: RhyDbClient,
     private val rhyDbFilterExpressionMapper: RhyDbFilterExpressionMapper,
     private val referenceGenomeSchema: ReferenceGenomeSchema,
+    private val referenceGenome: ReferenceGenome,
     private val fastaHeaderTemplateParser: FastaHeaderTemplateParser,
     databaseConfig: DatabaseConfig,
 ) {
     private val allMetadataFields = databaseConfig.schema.metadata.map { it.name }
+    private val primaryKey = databaseConfig.schema.primaryKey
 
     fun getAggregated(sequenceFilters: AggregatedFiltersRequest) =
         rhyDbClient.sendQuery(
@@ -212,6 +219,7 @@ class RhyDbQueryModel(
         sequenceNames: List<String>,
         rawFastaHeaderTemplate: String,
         sequenceSymbolType: SequenceSymbolType,
+        includeReference: Boolean = false,
     ): SequencesResponse {
         val fastaHeaderTemplate = fastaHeaderTemplateParser.parseTemplate(
             template = rawFastaHeaderTemplate,
@@ -241,7 +249,32 @@ class RhyDbQueryModel(
             sequenceData = sequenceData,
             requestedSequenceNames = cleanedSequenceNames,
             fastaHeaderTemplate = fastaHeaderTemplate,
+            referenceRecord = when (includeReference) {
+                true -> referenceRecord(
+                    sequenceNames = cleanedSequenceNames,
+                    sequenceSymbolType = sequenceSymbolType,
+                )
+
+                false -> null
+            },
         )
+    }
+
+    private fun referenceRecord(
+        sequenceNames: List<String>,
+        sequenceSymbolType: SequenceSymbolType,
+    ): SequenceData {
+        val values = mutableMapOf<String, JsonNode>(primaryKey to StringNode(REFERENCE_RECORD_PRIMARY_KEY))
+
+        sequenceNames.forEach {
+            val sequence = when (sequenceSymbolType) {
+                SequenceSymbolType.NUCLEOTIDE -> referenceGenome.getNucleotideSequence(it)
+                SequenceSymbolType.AMINO_ACID -> referenceGenome.getGeneSequence(it)
+            }
+            values[it] = StringNode(sequence)
+        }
+
+        return SequenceData(values)
     }
 
     private fun mapSequenceNames(
@@ -387,4 +420,11 @@ data class SequencesResponse(
     val sequenceData: Stream<SequenceData>,
     val requestedSequenceNames: List<String>,
     val fastaHeaderTemplate: FastaHeaderTemplate,
-)
+    val referenceRecord: SequenceData? = null,
+) {
+    fun referenceFastaHeader(sequenceName: String) =
+        when (requestedSequenceNames.size) {
+            1 -> REFERENCE_RECORD_PRIMARY_KEY
+            else -> "$REFERENCE_RECORD_PRIMARY_KEY|$sequenceName"
+        }
+}

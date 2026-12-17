@@ -137,22 +137,24 @@ data class SequenceEndpointMockDataCollection(
             mockToReturnEmptyData = { modelMock ->
                 every {
                     modelMock.getGenomicSequence(
-                        any(),
-                        any(),
-                        any(),
-                        any(),
-                        any(),
+                        sequenceFilters = any(),
+                        sequenceType = any(),
+                        sequenceNames = any(),
+                        rawFastaHeaderTemplate = any(),
+                        sequenceSymbolType = any(),
+                        includeReference = any(),
                     )
                 } answers { getSequencesResponse() }
             },
             mockWithData = { modelMock ->
                 every {
                     modelMock.getGenomicSequence(
-                        any(),
-                        any(),
-                        any(),
-                        any(),
-                        any(),
+                        sequenceFilters = any(),
+                        sequenceType = any(),
+                        sequenceNames = any(),
+                        rawFastaHeaderTemplate = any(),
+                        sequenceSymbolType = any(),
+                        includeReference = any(),
                     )
                 } answers { getSequencesResponse() }
             },

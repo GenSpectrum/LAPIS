@@ -5,8 +5,11 @@ import io.mockk.every
 import org.genspectrum.lapis.config.REFERENCE_GENOME_GENES_APPLICATION_ARG_PREFIX
 import org.genspectrum.lapis.config.REFERENCE_GENOME_SEGMENTS_APPLICATION_ARG_PREFIX
 import org.genspectrum.lapis.controller.SequenceEndpointTestScenario.Mode.SingleSequence
+import org.genspectrum.lapis.model.FastaHeaderTemplate
 import org.genspectrum.lapis.model.RhyDbQueryModel
 import org.genspectrum.lapis.model.SequenceSymbolType
+import org.genspectrum.lapis.model.TemplateField
+import org.genspectrum.lapis.response.SequenceData
 import org.genspectrum.lapis.rhydb.DataVersion
 import org.genspectrum.lapis.rhydb.SequenceType
 import org.hamcrest.Matchers.startsWith
@@ -17,12 +20,14 @@ import org.junit.jupiter.params.provider.MethodSource
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc
+import org.springframework.http.MediaType.APPLICATION_JSON
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.content
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.header
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import tools.jackson.databind.node.StringNode
 
 private const val SEGMENT_NAME = "otherSegment"
 
@@ -174,6 +179,115 @@ class SingleSegmentedSequenceControllerTest(
     ) {
         mockMvc.perform(request("$UNALIGNED_NUCLEOTIDE_SEQUENCES_ROUTE/someSegment"))
             .andExpect(status().isNotFound)
+    }
+
+    @Test
+    fun `WHEN getting aligned sequences with includeReference THEN passes flag to model`() {
+        every {
+            rhyDbQueryModelMock.getGenomicSequence(
+                sequenceFilters = sequenceFiltersRequest(sequenceFilters = emptyMap(), includeReference = true),
+                sequenceType = SequenceType.ALIGNED,
+                sequenceNames = listOf(SEGMENT_NAME),
+                rawFastaHeaderTemplate = "{primaryKey}",
+                sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+                includeReference = true,
+            )
+        } returns returnedValue
+
+        mockMvc.perform(getSample(ALIGNED_NUCLEOTIDE_SEQUENCES_ROUTE).param("includeReference", "true"))
+            .andExpect(status().isOk)
+            .andExpect(content().string(expectedFasta))
+    }
+
+    @Test
+    fun `WHEN posting unaligned sequences with includeReference THEN passes flag to model`() {
+        every {
+            rhyDbQueryModelMock.getGenomicSequence(
+                sequenceFilters = sequenceFiltersRequest(sequenceFilters = emptyMap(), includeReference = true),
+                sequenceType = SequenceType.UNALIGNED,
+                sequenceNames = listOf(SEGMENT_NAME),
+                rawFastaHeaderTemplate = "{primaryKey}",
+                sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+                includeReference = true,
+            )
+        } returns returnedValue
+
+        mockMvc.perform(
+            postSample(UNALIGNED_NUCLEOTIDE_SEQUENCES_ROUTE)
+                .contentType(APPLICATION_JSON)
+                .content("""{"includeReference": true}"""),
+        )
+            .andExpect(status().isOk)
+            .andExpect(content().string(expectedFasta))
+    }
+
+    private fun mockResponseWithReference() {
+        every {
+            rhyDbQueryModelMock.getGenomicSequence(
+                sequenceFilters = sequenceFiltersRequest(sequenceFilters = emptyMap(), includeReference = true),
+                sequenceType = SequenceType.ALIGNED,
+                sequenceNames = listOf(SEGMENT_NAME),
+                rawFastaHeaderTemplate = "{primaryKey}",
+                sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+                includeReference = true,
+            )
+        } returns returnedValue.copy(
+            fastaHeaderTemplate = FastaHeaderTemplate(
+                templateString = "key={primaryKey}",
+                fields = setOf(
+                    TemplateField.MetadataField(fieldNameInTemplate = "primaryKey", fieldNameInConfig = "primaryKey"),
+                ),
+            ),
+            referenceRecord = SequenceData(
+                mapOf("primaryKey" to StringNode("reference"), SEGMENT_NAME to StringNode("ACGT")),
+            ),
+        )
+    }
+
+    @Test
+    fun `GIVEN a reference record WHEN requesting FASTA THEN reference comes first with fixed header`() {
+        mockResponseWithReference()
+
+        mockMvc.perform(getSample(ALIGNED_NUCLEOTIDE_SEQUENCES_ROUTE).param("includeReference", "true"))
+            .andExpect(status().isOk)
+            .andExpect(
+                content().string(
+                    ">reference\nACGT\n>key=sequence1\nCAGAA\n>key=sequence2\nCAGAT\n",
+                ),
+            )
+    }
+
+    @Test
+    fun `GIVEN a reference record WHEN requesting JSON THEN reference is the first array element`() {
+        mockResponseWithReference()
+
+        mockMvc.perform(
+            getSample(ALIGNED_NUCLEOTIDE_SEQUENCES_ROUTE)
+                .param("includeReference", "true")
+                .param("dataFormat", "json"),
+        )
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("\$.length()").value(4))
+            .andExpect(jsonPath("\$[0].primaryKey").value("reference"))
+            .andExpect(jsonPath("\$[0].$SEGMENT_NAME").value("ACGT"))
+            .andExpect(jsonPath("\$[1].primaryKey").value("sequence1"))
+    }
+
+    @Test
+    fun `GIVEN a reference record WHEN requesting NDJSON THEN reference is the first line`() {
+        mockResponseWithReference()
+
+        mockMvc.perform(
+            getSample(ALIGNED_NUCLEOTIDE_SEQUENCES_ROUTE)
+                .param("includeReference", "true")
+                .param("dataFormat", "ndjson"),
+        )
+            .andExpect(status().isOk)
+            .andExpect(
+                content().string(
+                    startsWith("""{"primaryKey":"reference","$SEGMENT_NAME":"ACGT"}""" + "\n"),
+                ),
+            )
     }
 
     companion object {

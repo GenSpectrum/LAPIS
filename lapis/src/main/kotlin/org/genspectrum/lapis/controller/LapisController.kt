@@ -33,6 +33,7 @@ import org.genspectrum.lapis.openApi.GENES_DESCRIPTION
 import org.genspectrum.lapis.openApi.GENE_SCHEMA
 import org.genspectrum.lapis.openApi.Gene
 import org.genspectrum.lapis.openApi.INSERTIONS_REQUEST_SCHEMA
+import org.genspectrum.lapis.openApi.IncludeReferenceParam
 import org.genspectrum.lapis.openApi.InsertionsOrderByFields
 import org.genspectrum.lapis.openApi.LapisAggregatedResponse
 import org.genspectrum.lapis.openApi.LapisAlignedAminoAcidSequenceResponse
@@ -2044,6 +2045,9 @@ class LapisController(
         @AminoAcidFastaHeaderTemplateParam
         @RequestParam
         fastaHeaderTemplate: String? = null,
+        @IncludeReferenceParam
+        @RequestParam
+        includeReference: Boolean = false,
         @RequestHeader httpHeaders: HttpHeaders,
         response: HttpServletResponse,
     ) {
@@ -2056,6 +2060,7 @@ class LapisController(
             orderBy.toOrderBySpec(),
             limit,
             offset,
+            includeReference = includeReference,
         )
 
         requestContext.filter = request
@@ -2072,6 +2077,7 @@ class LapisController(
                 sequencesDataFormat = sequencesDataFormat,
             ),
             sequenceSymbolType = SequenceSymbolType.AMINO_ACID,
+            includeReference = request.includeReference,
         )
             .also {
                 sequencesStreamer.stream(
@@ -2109,6 +2115,7 @@ class LapisController(
                 sequencesDataFormat = sequencesDataFormat,
             ),
             sequenceSymbolType = SequenceSymbolType.AMINO_ACID,
+            includeReference = request.includeReference,
         )
             .also {
                 sequencesStreamer.stream(
@@ -2158,6 +2165,9 @@ class LapisController(
         @AminoAcidFastaHeaderTemplateParam
         @RequestParam
         fastaHeaderTemplate: String? = null,
+        @IncludeReferenceParam
+        @RequestParam
+        includeReference: Boolean = false,
         @RequestHeader httpHeaders: HttpHeaders,
         response: HttpServletResponse,
     ) {
@@ -2170,6 +2180,7 @@ class LapisController(
             orderBy.toOrderBySpec(),
             limit,
             offset,
+            includeReference = includeReference,
         )
 
         requestContext.filter = request
@@ -2186,6 +2197,7 @@ class LapisController(
                 sequencesDataFormat = sequencesDataFormat,
             ),
             sequenceSymbolType = SequenceSymbolType.AMINO_ACID,
+            includeReference = request.includeReference,
         )
             .also {
                 sequencesStreamer.stream(
@@ -2226,6 +2238,7 @@ class LapisController(
                 sequencesDataFormat = sequencesDataFormat,
             ),
             sequenceSymbolType = SequenceSymbolType.AMINO_ACID,
+            includeReference = request.includeReference,
         )
             .also {
                 sequencesStreamer.stream(

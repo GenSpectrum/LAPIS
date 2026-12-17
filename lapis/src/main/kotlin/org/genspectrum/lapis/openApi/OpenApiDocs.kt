@@ -48,6 +48,7 @@ import org.genspectrum.lapis.request.FASTA_HEADER_TEMPLATE_PROPERTY
 import org.genspectrum.lapis.request.FIELDS_PROPERTY
 import org.genspectrum.lapis.request.FORMAT_PROPERTY
 import org.genspectrum.lapis.request.GENES_PROPERTY
+import org.genspectrum.lapis.request.INCLUDE_REFERENCE_PROPERTY
 import org.genspectrum.lapis.request.LIMIT_PROPERTY
 import org.genspectrum.lapis.request.MIN_PROPORTION_PROPERTY
 import org.genspectrum.lapis.request.MutationsField
@@ -681,6 +682,11 @@ private fun requestSchemaPhyloTree(requestProperties: Map<SequenceFilterFieldNam
                 ),
         )
 
+private fun includeReferenceSchema(): Schema<*> =
+    BooleanSchema()
+        ._default(false)
+        .description(INCLUDE_REFERENCE_DESCRIPTION)
+
 private fun nucleotideSequencesRequestSchema(
     requestProperties: Map<SequenceFilterFieldName, Schema<out Any>>,
     databaseConfig: DatabaseConfig,
@@ -690,7 +696,8 @@ private fun nucleotideSequencesRequestSchema(
         .description("valid filters for sequence data")
         .properties(
             requestProperties +
-                Pair(FASTA_HEADER_TEMPLATE_PROPERTY, nucleotideFastaHeaderTemplateSchema(databaseConfig)),
+                Pair(FASTA_HEADER_TEMPLATE_PROPERTY, nucleotideFastaHeaderTemplateSchema(databaseConfig)) +
+                Pair(INCLUDE_REFERENCE_PROPERTY, includeReferenceSchema()),
         )
 
 private fun aminoAcidSequencesRequestSchema(
@@ -702,7 +709,8 @@ private fun aminoAcidSequencesRequestSchema(
         .description("valid filters for sequence data")
         .properties(
             requestProperties +
-                Pair(FASTA_HEADER_TEMPLATE_PROPERTY, aminoAcidFastaHeaderTemplateSchema(databaseConfig)),
+                Pair(FASTA_HEADER_TEMPLATE_PROPERTY, aminoAcidFastaHeaderTemplateSchema(databaseConfig)) +
+                Pair(INCLUDE_REFERENCE_PROPERTY, includeReferenceSchema()),
         )
 
 private fun requestSchemaWithSegment(
@@ -718,7 +726,8 @@ private fun requestSchemaWithSegment(
                 SEGMENTS_PROPERTY,
                 arraySchema(segmentsEnum(referenceGenomeSchema)).description(SEGMENTS_DESCRIPTION),
             ) +
-                Pair(FASTA_HEADER_TEMPLATE_PROPERTY, aminoAcidFastaHeaderTemplateSchema(databaseConfig)),
+                Pair(FASTA_HEADER_TEMPLATE_PROPERTY, aminoAcidFastaHeaderTemplateSchema(databaseConfig)) +
+                Pair(INCLUDE_REFERENCE_PROPERTY, includeReferenceSchema()),
         )
 
 private fun requestSchemaWithGenes(
@@ -734,7 +743,8 @@ private fun requestSchemaWithGenes(
                 GENES_PROPERTY,
                 arraySchema(genesEnum(referenceGenomeSchema)).description(GENES_DESCRIPTION),
             ) +
-                Pair(FASTA_HEADER_TEMPLATE_PROPERTY, aminoAcidFastaHeaderTemplateSchema(databaseConfig)),
+                Pair(FASTA_HEADER_TEMPLATE_PROPERTY, aminoAcidFastaHeaderTemplateSchema(databaseConfig)) +
+                Pair(INCLUDE_REFERENCE_PROPERTY, includeReferenceSchema()),
         )
 
 private fun requestSchemaForMutationsOverTime(sequenceFilterFields: SequenceFilterFields): Schema<*> =

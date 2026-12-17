@@ -13,6 +13,7 @@ import org.genspectrum.lapis.model.RhyDbQueryModel
 import org.genspectrum.lapis.model.SequenceSymbolType
 import org.genspectrum.lapis.openApi.AminoAcidInsertions
 import org.genspectrum.lapis.openApi.AminoAcidMutations
+import org.genspectrum.lapis.openApi.IncludeReferenceParam
 import org.genspectrum.lapis.openApi.LapisNucleotideSequenceResponse
 import org.genspectrum.lapis.openApi.Limit
 import org.genspectrum.lapis.openApi.NUCLEOTIDE_SEQUENCE_REQUEST_SCHEMA
@@ -97,6 +98,9 @@ class SingleSegmentedSequenceController(
         @NucleotideFastaHeaderTemplateParam
         @RequestParam
         fastaHeaderTemplate: String? = null,
+        @IncludeReferenceParam
+        @RequestParam
+        includeReference: Boolean = false,
         @RequestHeader httpHeaders: HttpHeaders,
         response: HttpServletResponse,
     ) {
@@ -109,6 +113,7 @@ class SingleSegmentedSequenceController(
             orderBy.toOrderBySpec(),
             limit,
             offset,
+            includeReference = includeReference,
         )
 
         requestContext.filter = request
@@ -125,6 +130,7 @@ class SingleSegmentedSequenceController(
                 sequencesDataFormat = sequencesDataFormat,
             ),
             sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+            includeReference = request.includeReference,
         )
             .also {
                 sequencesStreamer.stream(
@@ -164,6 +170,7 @@ class SingleSegmentedSequenceController(
                 sequencesDataFormat = sequencesDataFormat,
             ),
             sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+            includeReference = request.includeReference,
         )
             .also {
                 sequencesStreamer.stream(
@@ -212,6 +219,9 @@ class SingleSegmentedSequenceController(
         @NucleotideFastaHeaderTemplateParam
         @RequestParam
         fastaHeaderTemplate: String? = null,
+        @IncludeReferenceParam
+        @RequestParam
+        includeReference: Boolean = false,
         @RequestHeader httpHeaders: HttpHeaders,
         response: HttpServletResponse,
     ) {
@@ -224,6 +234,7 @@ class SingleSegmentedSequenceController(
             orderBy.toOrderBySpec(),
             limit,
             offset,
+            includeReference = includeReference,
         )
 
         requestContext.filter = request
@@ -240,6 +251,7 @@ class SingleSegmentedSequenceController(
                 sequencesDataFormat = sequencesDataFormat,
             ),
             sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+            includeReference = request.includeReference,
         )
             .also {
                 sequencesStreamer.stream(
@@ -279,6 +291,7 @@ class SingleSegmentedSequenceController(
                 sequencesDataFormat = sequencesDataFormat,
             ),
             sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+            includeReference = request.includeReference,
         )
             .also {
                 sequencesStreamer.stream(

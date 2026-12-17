@@ -123,6 +123,16 @@ Set to true to make your browser trigger a download instead of showing the respo
 '$CONTENT_DISPOSITION' header to 'attachment'.
 """
 
+const val INCLUDE_REFERENCE_DESCRIPTION =
+    """
+Set to true to prepend the reference sequence(s) as the first record of the response.
+The reference record has the primary key 'reference' and no other metadata.
+In FASTA, its header is always 'reference' (or 'reference|<sequence name>' when requesting several sequences),
+regardless of the 'fastaHeaderTemplate'.
+It is not affected by 'limit', 'offset', 'orderBy' or any filter, 
+i.e. it is also returned when no sample matches the filters or when requesting a page with an offset.
+"""
+
 const val DOWNLOAD_FILE_BASENAME_DESCRIPTION =
     """
 Specify the download file basename, for example, specifying 'myFile' will result in a file named 'myFile.json' 
@@ -537,6 +547,13 @@ annotation class NucleotideFastaHeaderTemplateParam
     description = AMINO_ACID_FASTA_HEADER_TEMPLATE_DESCRIPTION,
 )
 annotation class AminoAcidFastaHeaderTemplateParam
+
+@Target(AnnotationTarget.VALUE_PARAMETER)
+@Retention(AnnotationRetention.RUNTIME)
+@Parameter(
+    description = INCLUDE_REFERENCE_DESCRIPTION,
+)
+annotation class IncludeReferenceParam
 
 /**
  * No `description` here: it depends on the reference genome, which isn't available as an annotation

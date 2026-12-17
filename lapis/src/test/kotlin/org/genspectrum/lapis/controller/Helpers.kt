@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 fun sequenceFiltersRequest(
     sequenceFilters: Map<String, String>,
     orderByFields: List<OrderByField> = emptyList(),
+    includeReference: Boolean = false,
 ) = SequenceFiltersRequest(
     sequenceFilters = sequenceFilters.mapValues { listOf(it.value) },
     nucleotideMutations = emptyList(),
@@ -26,6 +27,7 @@ fun sequenceFiltersRequest(
     nucleotideInsertions = emptyList(),
     aminoAcidInsertions = emptyList(),
     orderByFields = orderByFields.toOrderBySpec(),
+    includeReference = includeReference,
 )
 
 fun mutationProportionsRequest(
@@ -118,6 +120,7 @@ fun sequenceFiltersRequestWithArrayValuedFilters(
 fun sequenceFiltersRequestWithSegments(
     sequenceFilters: Map<String, String>,
     segments: List<String> = emptyList(),
+    includeReference: Boolean = false,
 ) = SequenceFiltersRequestWithSegments(
     sequenceFilters = sequenceFilters.mapValues { listOf(it.value) },
     nucleotideMutations = emptyList(),
@@ -126,11 +129,13 @@ fun sequenceFiltersRequestWithSegments(
     aminoAcidInsertions = emptyList(),
     segments = segments,
     orderByFields = OrderBySpec.EMPTY,
+    includeReference = includeReference,
 )
 
 fun sequenceFiltersRequestWithGenes(
     sequenceFilters: Map<String, String>,
     genes: List<String> = emptyList(),
+    includeReference: Boolean = false,
 ) = SequenceFiltersRequestWithGenes(
     sequenceFilters = sequenceFilters.mapValues { listOf(it.value) },
     nucleotideMutations = emptyList(),
@@ -139,6 +144,7 @@ fun sequenceFiltersRequestWithGenes(
     aminoAcidInsertions = emptyList(),
     genes = genes,
     orderByFields = OrderBySpec.EMPTY,
+    includeReference = includeReference,
 )
 
 fun mutationData(

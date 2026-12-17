@@ -129,6 +129,36 @@ describe('The /unalignedNucleotideSequence endpoint', () => {
       expect(response.status, text).to.equal(200);
       expect(text.split('\n')[0]).to.equal('>key=key_1408408|2021-03-18|Switzerland|main');
     });
+
+    it('should return the reference as first record when includeReference is true', async () => {
+      const result = await lapisSingleSegmentedSequenceController.postUnalignedNucleotideSequence({
+        nucleotideSequenceRequest: {
+          orderBy: [{ field: 'primaryKey', type: 'ascending' }],
+          limit: 2,
+          offset: 1,
+          includeReference: true,
+          dataFormat: 'JSON',
+        },
+      });
+
+      expect(result).to.have.length(3);
+      expect(result[0].primaryKey).to.equal('reference');
+      expect(result[0].main).to.have.length(29903);
+      expect(result[1].primaryKey).to.not.equal('reference');
+    });
+
+    it('should return the reference as first FASTA record when includeReference is true', async () => {
+      const urlParams = new URLSearchParams({ includeReference: 'true', limit: '1' });
+
+      const response = await fetch(`${basePath}/sample/unalignedNucleotideSequences?${urlParams}`);
+
+      const text = await response.text();
+      expect(response.status, text).to.equal(200);
+      const lines = text.split('\n');
+      expect(lines[0]).to.equal('>reference');
+      expect(lines[1]).to.have.length(29903);
+      expect(lines[2]).to.match(/^>key_/);
+    });
   });
 
   describe('multi segmented', () => {
@@ -232,6 +262,44 @@ describe('The /unalignedNucleotideSequence endpoint', () => {
       const text = await response.text();
       expect(response.status, text).to.equal(200);
       expect(text.split('\n')[0]).to.equal('>key=key_0|2021-03-18|Switzerland|L');
+    });
+
+    it('should return the references of all requested segments first when includeReference is true', async () => {
+      const result = await lapisMultiSegmentedSequenceController.postAllUnalignedNucleotideSequences({
+        allNucleotideSequenceRequest: {
+          dataFormat: 'JSON',
+          orderBy: [{ field: 'primaryKey', type: 'ascending' }],
+          segments: ['M', 'L'],
+          limit: 1,
+          includeReference: true,
+        },
+      });
+
+      expect(result).to.have.length(2);
+      expect(result[0].primaryKey).to.equal('reference');
+      expect(result[0].l).to.have.length(5);
+      expect(result[0].m).to.have.length(4);
+      expect(result[0].s).to.be.undefined;
+      expect(result[1].primaryKey).to.equal('key_0');
+    });
+
+    it('should return one reference FASTA record per segment when getting all sequences', async () => {
+      const urlParams = new URLSearchParams({ includeReference: 'true', limit: '1' });
+
+      const response = await fetch(
+        `${basePathMultiSegmented}/sample/unalignedNucleotideSequences?${urlParams}`
+      );
+
+      const text = await response.text();
+      expect(response.status, text).to.equal(200);
+      const lines = text.split('\n');
+      expect(lines[0]).to.equal('>reference|L');
+      expect(lines[1]).to.have.length(5);
+      expect(lines[2]).to.equal('>reference|M');
+      expect(lines[3]).to.have.length(4);
+      expect(lines[4]).to.equal('>reference|S');
+      expect(lines[5]).to.have.length(3);
+      expect(lines[6]).to.match(/^>key_/);
     });
   });
 });

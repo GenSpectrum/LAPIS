@@ -16,6 +16,7 @@ data class SequenceFiltersRequest(
     override val limit: Int? = null,
     override val offset: Int? = null,
     val fastaHeaderTemplate: String? = null,
+    val includeReference: Boolean = false,
 ) : CommonSequenceFilters
 
 @JacksonComponent
@@ -27,6 +28,7 @@ class SequenceFiltersRequestDeserializer : ValueDeserializer<SequenceFiltersRequ
         val node = jsonParser.readValueAsTree<JsonNode>()
 
         val fastaHeaderTemplate = parseFastaHeaderTemplateParameter(node)
+        val includeReference = parseIncludeReferenceParameter(node)
         val parsedCommonFields = parseCommonFields(node, ctxt)
 
         return SequenceFiltersRequest(
@@ -39,6 +41,7 @@ class SequenceFiltersRequestDeserializer : ValueDeserializer<SequenceFiltersRequ
             limit = parsedCommonFields.limit,
             offset = parsedCommonFields.offset,
             fastaHeaderTemplate = fastaHeaderTemplate,
+            includeReference = includeReference,
         )
     }
 }

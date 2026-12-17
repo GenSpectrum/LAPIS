@@ -18,6 +18,7 @@ const val COMPRESSION_PROPERTY = "compression"
 const val SEGMENTS_PROPERTY = "segments"
 const val GENES_PROPERTY = "genes"
 const val FASTA_HEADER_TEMPLATE_PROPERTY = "fastaHeaderTemplate"
+const val INCLUDE_REFERENCE_PROPERTY = "includeReference"
 const val PRINT_NODES_NOT_IN_TREE_FIELD_PROPERTY = "printNodesNotInTree"
 const val PHYLO_TREE_FIELD_PROPERTY = "phyloTreeField"
 
@@ -38,6 +39,7 @@ val SPECIAL_REQUEST_PROPERTY_TYPES = mapOf(
     SEGMENTS_PROPERTY to JsonNodeType.ARRAY,
     GENES_PROPERTY to JsonNodeType.ARRAY,
     FASTA_HEADER_TEMPLATE_PROPERTY to JsonNodeType.STRING,
+    INCLUDE_REFERENCE_PROPERTY to JsonNodeType.BOOLEAN,
     PRINT_NODES_NOT_IN_TREE_FIELD_PROPERTY to JsonNodeType.BOOLEAN,
     PHYLO_TREE_FIELD_PROPERTY to JsonNodeType.STRING,
 )

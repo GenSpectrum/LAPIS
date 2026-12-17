@@ -20,6 +20,7 @@ data class SequenceFiltersRequestWithSegments(
     override val limit: Int? = null,
     override val offset: Int? = null,
     val fastaHeaderTemplate: String? = null,
+    val includeReference: Boolean = false,
 ) : CommonSequenceFilters
 
 @JacksonComponent
@@ -34,6 +35,7 @@ class SequenceFiltersRequestWithSegmentsDeserializer(
 
         val segments = parseSegments(node)
         val fastaHeaderTemplate = parseFastaHeaderTemplateParameter(node)
+        val includeReference = parseIncludeReferenceParameter(node)
         val parsedCommonFields = parseCommonFields(node, ctxt)
 
         return SequenceFiltersRequestWithSegments(
@@ -47,6 +49,7 @@ class SequenceFiltersRequestWithSegmentsDeserializer(
             limit = parsedCommonFields.limit,
             offset = parsedCommonFields.offset,
             fastaHeaderTemplate = fastaHeaderTemplate,
+            includeReference = includeReference,
         )
     }
 

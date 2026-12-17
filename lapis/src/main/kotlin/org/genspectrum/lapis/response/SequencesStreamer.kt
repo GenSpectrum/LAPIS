@@ -42,6 +42,14 @@ class SequencesStreamer(
         response.outputStream.writer().use { outputStream ->
             sequencesResponse.sequenceData.use { inputStream ->
                 streamAndLogDisconnect("sequence FASTA") {
+                    sequencesResponse.referenceRecord?.let { referenceRecord ->
+                        for (sequenceName in sequencesResponse.requestedSequenceNames) {
+                            val fastaHeader = sequencesResponse.referenceFastaHeader(sequenceName)
+                            outputStream.appendLine(
+                                ">$fastaHeader\n${referenceRecord.getValue(sequenceName).asString()}",
+                            )
+                        }
+                    }
                     inputStream.forEach {
                         for (sequenceName in sequencesResponse.requestedSequenceNames) {
                             val sequence = it[sequenceName]
@@ -74,6 +82,10 @@ class SequencesStreamer(
             response.outputStream.writer().use { outputStream ->
                 streamAndLogDisconnect("sequence JSON") {
                     outputStream.append('[')
+                    sequencesResponse.referenceRecord?.let {
+                        isFirstEntry = false
+                        outputStream.append(objectMapper.writeValueAsString(it))
+                    }
                     inputStream.forEach {
                         if (isFirstEntry) {
                             isFirstEntry = false
@@ -99,6 +111,9 @@ class SequencesStreamer(
         response.outputStream.writer().use { outputStream ->
             sequencesResponse.sequenceData.use { inputStream ->
                 streamAndLogDisconnect("sequence NDJSON") {
+                    sequencesResponse.referenceRecord?.let {
+                        outputStream.appendLine(objectMapper.writeValueAsString(it))
+                    }
                     inputStream.forEach { outputStream.appendLine(objectMapper.writeValueAsString(it)) }
                 }
             }

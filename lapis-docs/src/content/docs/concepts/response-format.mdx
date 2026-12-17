@@ -30,6 +30,16 @@ Since every line is a valid JSON object, it is usually easier to handle programm
 The header line of FASTA records can be customized via the `fastaHeaderTemplate` request property.
 See [Customizable FASTA headers](../concepts/customizable-fasta-headers) for details.
 
+Set `includeReference` to `true` to get the reference sequence(s) as the first record(s) of a sequence response.
+The reference record has the primary key `reference` and no other metadata.
+In FASTA, it is always headed `>reference`, independent of the `fastaHeaderTemplate`
+(or `>reference|<segment>` / `>reference|<gene>` when requesting multiple sequences).
+
+:::note
+The reference record is not affected by filters, `orderBy`, `limit` or `offset`.
+It is also returned when no sample matches the filters.
+:::
+
 ## Example
 
 To understand the response of the `nucleotideMutation` endpoint, refer to the relevant section in the Swagger UI:

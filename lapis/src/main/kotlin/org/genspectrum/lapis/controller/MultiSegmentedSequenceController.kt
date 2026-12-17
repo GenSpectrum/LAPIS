@@ -15,6 +15,7 @@ import org.genspectrum.lapis.model.SequenceSymbolType
 import org.genspectrum.lapis.openApi.ALL_NUCLEOTIDE_SEQUENCE_REQUEST_SCHEMA
 import org.genspectrum.lapis.openApi.AminoAcidInsertions
 import org.genspectrum.lapis.openApi.AminoAcidMutations
+import org.genspectrum.lapis.openApi.IncludeReferenceParam
 import org.genspectrum.lapis.openApi.LapisAllNucleotideSequencesResponse
 import org.genspectrum.lapis.openApi.LapisNucleotideSequenceResponse
 import org.genspectrum.lapis.openApi.Limit
@@ -110,6 +111,9 @@ class MultiSegmentedSequenceController(
         @NucleotideFastaHeaderTemplateParam
         @RequestParam
         fastaHeaderTemplate: String? = null,
+        @IncludeReferenceParam
+        @RequestParam
+        includeReference: Boolean = false,
         @RequestHeader httpHeaders: HttpHeaders,
         response: HttpServletResponse,
     ) {
@@ -122,6 +126,7 @@ class MultiSegmentedSequenceController(
             orderBy.toOrderBySpec(),
             limit,
             offset,
+            includeReference = includeReference,
         )
 
         requestContext.filter = request
@@ -138,6 +143,7 @@ class MultiSegmentedSequenceController(
                 sequencesDataFormat = sequencesDataFormat,
             ),
             sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+            includeReference = request.includeReference,
         )
             .also {
                 sequencesStreamer.stream(
@@ -177,6 +183,7 @@ class MultiSegmentedSequenceController(
                 sequencesDataFormat = sequencesDataFormat,
             ),
             sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+            includeReference = request.includeReference,
         )
             .also {
                 sequencesStreamer.stream(
@@ -228,6 +235,9 @@ class MultiSegmentedSequenceController(
         @NucleotideFastaHeaderTemplateParam
         @RequestParam
         fastaHeaderTemplate: String? = null,
+        @IncludeReferenceParam
+        @RequestParam
+        includeReference: Boolean = false,
         @RequestHeader httpHeaders: HttpHeaders,
         response: HttpServletResponse,
     ) {
@@ -240,6 +250,7 @@ class MultiSegmentedSequenceController(
             orderBy.toOrderBySpec(),
             limit,
             offset,
+            includeReference = includeReference,
         )
 
         requestContext.filter = request
@@ -256,6 +267,7 @@ class MultiSegmentedSequenceController(
                 sequencesDataFormat = sequencesDataFormat,
             ),
             sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+            includeReference = request.includeReference,
         )
             .also {
                 sequencesStreamer.stream(
@@ -298,6 +310,7 @@ class MultiSegmentedSequenceController(
                 sequencesDataFormat = sequencesDataFormat,
             ),
             sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+            includeReference = request.includeReference,
         )
             .also {
                 sequencesStreamer.stream(
@@ -352,6 +365,9 @@ class MultiSegmentedSequenceController(
         @NucleotideFastaHeaderTemplateParam
         @RequestParam
         fastaHeaderTemplate: String? = null,
+        @IncludeReferenceParam
+        @RequestParam
+        includeReference: Boolean = false,
         @RequestHeader httpHeaders: HttpHeaders,
         response: HttpServletResponse,
     ) {
@@ -364,6 +380,7 @@ class MultiSegmentedSequenceController(
             orderBy.toOrderBySpec(),
             limit,
             offset,
+            includeReference = includeReference,
         )
 
         requestContext.filter = request
@@ -380,6 +397,7 @@ class MultiSegmentedSequenceController(
                 sequencesDataFormat = sequencesDataFormat,
             ),
             sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+            includeReference = request.includeReference,
         )
             .also {
                 sequencesStreamer.stream(
@@ -419,6 +437,7 @@ class MultiSegmentedSequenceController(
                 sequencesDataFormat = sequencesDataFormat,
             ),
             sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+            includeReference = request.includeReference,
         )
             .also {
                 sequencesStreamer.stream(
@@ -470,6 +489,9 @@ class MultiSegmentedSequenceController(
         @NucleotideFastaHeaderTemplateParam
         @RequestParam
         fastaHeaderTemplate: String? = null,
+        @IncludeReferenceParam
+        @RequestParam
+        includeReference: Boolean = false,
         @RequestHeader httpHeaders: HttpHeaders,
         response: HttpServletResponse,
     ) {
@@ -482,6 +504,7 @@ class MultiSegmentedSequenceController(
             orderBy.toOrderBySpec(),
             limit,
             offset,
+            includeReference = includeReference,
         )
 
         requestContext.filter = request
@@ -498,6 +521,7 @@ class MultiSegmentedSequenceController(
                 sequencesDataFormat = sequencesDataFormat,
             ),
             sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+            includeReference = request.includeReference,
         )
             .also {
                 sequencesStreamer.stream(
@@ -540,6 +564,7 @@ class MultiSegmentedSequenceController(
                 sequencesDataFormat = sequencesDataFormat,
             ),
             sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+            includeReference = request.includeReference,
         )
             .also {
                 sequencesStreamer.stream(

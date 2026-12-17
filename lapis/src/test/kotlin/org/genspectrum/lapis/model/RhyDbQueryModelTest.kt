@@ -7,7 +7,9 @@ import io.mockk.slot
 import io.mockk.verify
 import org.genspectrum.lapis.config.DatabaseMetadata
 import org.genspectrum.lapis.config.MetadataType
+import org.genspectrum.lapis.config.ReferenceGenome
 import org.genspectrum.lapis.config.ReferenceGenomeSchema
+import org.genspectrum.lapis.config.ReferenceSequence
 import org.genspectrum.lapis.config.ReferenceSequenceSchema
 import org.genspectrum.lapis.controller.mutationData
 import org.genspectrum.lapis.controller.mutationProportionsRequest
@@ -44,6 +46,8 @@ import org.hamcrest.MatcherAssert.assertThat
 import org.hamcrest.Matchers.equalTo
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import tools.jackson.databind.node.NullNode
+import tools.jackson.databind.node.StringNode
 import java.util.stream.Stream
 
 private val someMutationData = MutationData(
@@ -93,6 +97,14 @@ class RhyDbQueryModelTest {
         ),
     )
 
+    private val referenceGenome = ReferenceGenome(
+        nucleotideSequences = listOf(
+            ReferenceSequence(name = "someSequenceName", sequence = "ACGT"),
+            ReferenceSequence(name = "otherSequenceName", sequence = "TTGA"),
+        ),
+        genes = listOf(ReferenceSequence(name = "someGene", sequence = "MKV")),
+    )
+
     @BeforeEach
     fun setup() {
         MockKAnnotations.init(this)
@@ -100,6 +112,7 @@ class RhyDbQueryModelTest {
             rhyDbClient = rhyDbClientMock,
             rhyDbFilterExpressionMapper = rhyDbFilterExpressionMapperMock,
             referenceGenomeSchema = referenceGenomeSchemaMock,
+            referenceGenome = referenceGenome,
             fastaHeaderTemplateParser = fastaHeaderTemplateParser,
             databaseConfig = testDatabaseConfig,
         )
@@ -585,6 +598,7 @@ class RhyDbQueryModelTest {
             rhyDbClient = rhyDbClientMock,
             rhyDbFilterExpressionMapper = rhyDbFilterExpressionMapperMock,
             referenceGenomeSchema = referenceGenomeSchemaMock,
+            referenceGenome = referenceGenome,
             fastaHeaderTemplateParser = fastaHeaderTemplateParser,
             databaseConfig = testDatabaseConfig,
         )
@@ -619,6 +633,145 @@ class RhyDbQueryModelTest {
                 ),
             )
         }
+    }
+
+    @Test
+    fun `GIVEN includeReference WHEN getting genomic sequences THEN reference record is separate from samples`() {
+        val sampleRecord = SequenceData(
+            mapOf(
+                "primaryKey" to StringNode("sample1"),
+                "date" to StringNode("2024-01-01"),
+                "someSequenceName" to StringNode("AAAA"),
+                "otherSequenceName" to NullNode.instance,
+            ),
+        )
+        every { rhyDbClientMock.sendQuery(any<RhyDbQuery<SequenceData>>()) } returns Stream.of(sampleRecord)
+        every { rhyDbFilterExpressionMapperMock.map(any<CommonSequenceFilters>()) } returns True
+        every { referenceGenomeSchemaMock.getSequenceNameFromCaseInsensitiveName(any()) } answers { firstArg() }
+
+        val result = underTest.getGenomicSequence(
+            sequenceFilters = sequenceFiltersRequest(sequenceFilters = emptyMap()),
+            sequenceType = SequenceType.UNALIGNED,
+            sequenceNames = listOf("someSequenceName", "otherSequenceName"),
+            rawFastaHeaderTemplate = "{primaryKey}|{date}|{.segment}",
+            sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+            includeReference = true,
+        )
+
+        val expectedReferenceRecord = SequenceData(
+            mapOf(
+                "primaryKey" to StringNode("reference"),
+                "someSequenceName" to StringNode("ACGT"),
+                "otherSequenceName" to StringNode("TTGA"),
+            ),
+        )
+        assertThat(result.referenceRecord, equalTo(expectedReferenceRecord))
+        assertThat(result.sequenceData.toList(), equalTo(listOf(sampleRecord)))
+        assertThat(result.referenceFastaHeader("someSequenceName"), equalTo("reference|someSequenceName"))
+        assertThat(result.referenceFastaHeader("otherSequenceName"), equalTo("reference|otherSequenceName"))
+    }
+
+    @Test
+    fun `GIVEN includeReference AND no samples WHEN getting genomic sequences THEN only reference record`() {
+        every { rhyDbClientMock.sendQuery(any<RhyDbQuery<SequenceData>>()) } returns Stream.empty()
+        every { rhyDbFilterExpressionMapperMock.map(any<CommonSequenceFilters>()) } returns True
+        every { referenceGenomeSchemaMock.getSequenceNameFromCaseInsensitiveName(any()) } answers { firstArg() }
+
+        val result = underTest.getGenomicSequence(
+            sequenceFilters = sequenceFiltersRequest(sequenceFilters = emptyMap()),
+            sequenceType = SequenceType.ALIGNED,
+            sequenceNames = listOf("someSequenceName"),
+            rawFastaHeaderTemplate = "{primaryKey}",
+            sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+            includeReference = true,
+        )
+
+        assertThat(
+            result.referenceRecord,
+            equalTo(
+                SequenceData(
+                    mapOf(
+                        "primaryKey" to StringNode("reference"),
+                        "someSequenceName" to StringNode("ACGT"),
+                    ),
+                ),
+            ),
+        )
+        assertThat(result.sequenceData.toList(), equalTo(emptyList()))
+        assertThat(result.referenceFastaHeader("someSequenceName"), equalTo("reference"))
+    }
+
+    @Test
+    fun `GIVEN includeReference AND amino acid sequences WHEN getting genomic sequences THEN uses gene sequence`() {
+        every { rhyDbClientMock.sendQuery(any<RhyDbQuery<SequenceData>>()) } returns Stream.empty()
+        every { rhyDbFilterExpressionMapperMock.map(any<CommonSequenceFilters>()) } returns True
+        every { referenceGenomeSchemaMock.getSequenceNameFromCaseInsensitiveName(any()) } answers { firstArg() }
+
+        val result = underTest.getGenomicSequence(
+            sequenceFilters = sequenceFiltersRequest(sequenceFilters = emptyMap()),
+            sequenceType = SequenceType.ALIGNED,
+            sequenceNames = listOf("someGene"),
+            rawFastaHeaderTemplate = "{primaryKey}|{.gene}",
+            sequenceSymbolType = SequenceSymbolType.AMINO_ACID,
+            includeReference = true,
+        )
+
+        assertThat(
+            result.referenceRecord,
+            equalTo(
+                SequenceData(
+                    mapOf(
+                        "primaryKey" to StringNode("reference"),
+                        "someGene" to StringNode("MKV"),
+                    ),
+                ),
+            ),
+        )
+    }
+
+    @Test
+    fun `GIVEN includeReference is false WHEN getting genomic sequences THEN no reference record`() {
+        val sampleRecord = SequenceData(
+            mapOf(
+                "primaryKey" to StringNode("sample1"),
+                "someSequenceName" to StringNode("AAAA"),
+            ),
+        )
+        every { rhyDbClientMock.sendQuery(any<RhyDbQuery<SequenceData>>()) } returns Stream.of(sampleRecord)
+        every { rhyDbFilterExpressionMapperMock.map(any<CommonSequenceFilters>()) } returns True
+        every { referenceGenomeSchemaMock.getSequenceNameFromCaseInsensitiveName(any()) } answers { firstArg() }
+
+        val result = underTest.getGenomicSequence(
+            sequenceFilters = sequenceFiltersRequest(sequenceFilters = emptyMap()),
+            sequenceType = SequenceType.ALIGNED,
+            sequenceNames = listOf("someSequenceName"),
+            rawFastaHeaderTemplate = "{primaryKey}",
+            sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+            includeReference = false,
+        )
+
+        assertThat(result.referenceRecord, equalTo(null))
+        assertThat(result.sequenceData.toList(), equalTo(listOf(sampleRecord)))
+    }
+
+    @Test
+    fun `GIVEN includeReference WHEN closing the returned stream THEN closes the RhyDB stream`() {
+        var closed = false
+        every { rhyDbClientMock.sendQuery(any<RhyDbQuery<SequenceData>>()) } returns
+            Stream.empty<SequenceData>().onClose { closed = true }
+        every { rhyDbFilterExpressionMapperMock.map(any<CommonSequenceFilters>()) } returns True
+        every { referenceGenomeSchemaMock.getSequenceNameFromCaseInsensitiveName(any()) } answers { firstArg() }
+
+        underTest.getGenomicSequence(
+            sequenceFilters = sequenceFiltersRequest(sequenceFilters = emptyMap()),
+            sequenceType = SequenceType.ALIGNED,
+            sequenceNames = listOf("someSequenceName"),
+            rawFastaHeaderTemplate = "{primaryKey}",
+            sequenceSymbolType = SequenceSymbolType.NUCLEOTIDE,
+            includeReference = true,
+        ).sequenceData.close()
+
+        assertThat(closed, equalTo(true))
     }
 
     @Test
