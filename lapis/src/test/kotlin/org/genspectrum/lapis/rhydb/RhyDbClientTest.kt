@@ -31,11 +31,13 @@ import org.junit.jupiter.params.provider.MethodSource
 import org.mockserver.client.MockServerClient
 import org.mockserver.integration.ClientAndServer
 import org.mockserver.matchers.Times
+import org.mockserver.model.HttpError
 import org.mockserver.model.HttpRequest.request
 import org.mockserver.model.HttpResponse
 import org.mockserver.model.HttpResponse.response
 import org.mockserver.model.MediaType
 import org.mockserver.model.MediaType.parse
+import org.mockserver.verify.VerificationTimes
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.boot.test.context.SpringBootTest
 import tools.jackson.databind.node.DoubleNode
@@ -855,6 +857,61 @@ class RhyDbClientAndCacheInvalidatorTest(
         assertThat(exception.message, containsString("Timed out"))
         assertThat(exception.message, containsString("/info"))
     }
+
+    @Test
+    fun `GIVEN connection breaks before headers on first query attempt THEN retries once and returns result`() {
+        val query = RhyDbQuery(RhyDbAction.details(), True)
+
+        MockServerClient("localhost", MOCK_SERVER_PORT)
+            .`when`(queryRequest(), Times.once())
+            .error(HttpError.error().withDropConnection(true))
+        MockServerClient("localhost", MOCK_SERVER_PORT)
+            .`when`(queryRequest(), Times.once())
+            .respond(emptyArrowResponse())
+
+        val result = rhyDbClient.sendQuery(query).use { it.toList() }
+
+        assertThat(result, hasSize(0))
+        mockServer.verify(queryRequest(), VerificationTimes.exactly(2))
+    }
+
+    @Test
+    fun `GIVEN connection always breaks before headers THEN retries exactly once and then fails`() {
+        val query = RhyDbQuery(RhyDbAction.details(), True)
+
+        MockServerClient("localhost", MOCK_SERVER_PORT)
+            .`when`(queryRequest())
+            .error(HttpError.error().withDropConnection(true))
+
+        assertThrows<RuntimeException> { rhyDbClient.sendQuery(query).use { it.toList() } }
+
+        mockServer.verify(queryRequest(), VerificationTimes.exactly(2))
+    }
+
+    @Test
+    fun `GIVEN RhyDB answers info too slowly THEN does not retry and throws RhyDbTimeoutException`() {
+        MockServerClient("localhost", MOCK_SERVER_PORT)
+            .`when`(request().withMethod("GET").withPath("/info"))
+            .respond(
+                response()
+                    .withStatusCode(200)
+                    .withHeader(DATA_VERSION_HEADER, "1234")
+                    .withBody("""{"version": "1.2.3"}""")
+                    .withDelay(TimeUnit.MILLISECONDS, 500),
+            )
+
+        assertThrows<RhyDbTimeoutException> { rhyDbClient.callInfo(Duration.ofMillis(50)) }
+
+        mockServer.verify(
+            request().withMethod("GET").withPath("/info").withHeader("X-Request-Id", REQUEST_ID_VALUE),
+            VerificationTimes.exactly(1),
+        )
+    }
+
+    private fun queryRequest() =
+        request()
+            .withMethod("POST")
+            .withPath("/query")
 
     private fun expectInfoCallThatReturnsRhyDbUnavailable() {
         MockServerClient("localhost", MOCK_SERVER_PORT)

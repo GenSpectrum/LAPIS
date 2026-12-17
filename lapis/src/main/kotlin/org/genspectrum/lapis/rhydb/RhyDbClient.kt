@@ -244,12 +244,22 @@ open class CachedRhyDbClient(
             try {
                 httpClient.send(request, bodyHandler)
             } catch (ioException: IOException) {
-                // When sending requests to RhyDB behind an NGINX, NGINX will send GOAWAY
-                // after 1000 requests through the same connection. The HTTPClient will
-                // retry GET requests (idempotent) but not POST requests. Our POST requests
-                // are idempotent as well, so we can do a retry.
-                if (ioException.message?.contains("GOAWAY") == true) {
-                    httpClient.send(request, bodyHandler) // retry
+                // The connection broke before any response header arrived, so RhyDB never
+                // produced a response for this request. All our requests are idempotent, so
+                // we can safely retry once. This covers e.g. a RhyDB that is replaced during
+                // a rolling update (closing its pooled keep-alive connections), or an NGINX in
+                // front of RhyDB that sends GOAWAY after a number of requests on a connection.
+                // The HttpClient retries such failures itself, but only for GET/HEAD, not POST.
+                if (shouldRetry(ioException)) {
+                    log.warn {
+                        "Retrying RhyDB request to $uri after ${ioException::class.simpleName}: ${ioException.message}"
+                    }
+                    try {
+                        httpClient.send(request, bodyHandler) // retry
+                    } catch (retryException: Exception) {
+                        retryException.addSuppressed(ioException)
+                        throw retryException
+                    }
                 } else {
                     throw ioException
                 }
@@ -258,11 +268,8 @@ open class CachedRhyDbClient(
             throw when (exception) {
                 is HttpTimeoutException -> RhyDbTimeoutException(rhyDbTimeoutMessage(uri, startedAtMillis, exception))
 
-                is ConnectException,
-                is UnknownHostException,
-                is NoRouteToHostException,
-                is PortUnreachableException,
-                -> RhyDbNotReachableException(rhyDbNotReachableMessage(uri, exception))
+                is Exception if exception.isRhyDbNotReachable() ->
+                    RhyDbNotReachableException(rhyDbNotReachableMessage(uri, exception))
 
                 // we don't know what went wrong here, so don't claim that we couldn't connect
                 else -> RuntimeException(rhyDbErrorMessage(uri, exception), exception)
@@ -293,6 +300,18 @@ open class CachedRhyDbClient(
 
         return response
     }
+
+    // The connection broke before any response header arrived. Timeouts and "RhyDB not reachable"
+    // failures are excluded: retrying a timeout would just double the wait, and a connection that
+    // could not be established in the first place is already retried by the HttpClient itself.
+    private fun shouldRetry(exception: IOException) =
+        exception !is HttpTimeoutException && !exception.isRhyDbNotReachable()
+
+    private fun Exception.isRhyDbNotReachable() =
+        this is ConnectException ||
+            this is UnknownHostException ||
+            this is NoRouteToHostException ||
+            this is PortUnreachableException
 
     private fun rhyDbNotReachableMessage(
         uri: URI,
