@@ -164,8 +164,9 @@ class RhyDbQueryToSaneQlTest {
                     RhyDbAction.aggregated(
                         orderByFields = OrderBySpec.Random(seed = 42),
                         limit = 10,
+                        offset = 5,
                     ),
-                    """.group(by:={}, aggs:={"count":=count()}).randomize(seed:=42).limit(10)""",
+                    """.group(by:={}, aggs:={"count":=count()}).randomize(seed:=42).offset(5).limit(10)""",
                 ),
                 Arguments.of(
                     RhyDbAction.aggregated(
@@ -293,8 +294,9 @@ class RhyDbQueryToSaneQlTest {
                         fields = listOf("country"),
                         orderByFields = OrderBySpec.Random(seed = null),
                         limit = 5,
+                        offset = 2,
                     ),
-                    """.project({"country"}).randomize().limit(5)""",
+                    """.project({"country"}).randomize().offset(2).limit(5)""",
                 ),
                 // NucleotideInsertions
                 Arguments.of(
