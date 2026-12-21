@@ -21,7 +21,7 @@
         "@tailwindcss/vite": "^4.3.5",
         "@types/react": "^18.3.12",
         "@types/react-dom": "^18.3.1",
-        "astro": "^7.5.1",
+        "astro": "^7.5.2",
         "change-case": "^5.4.4",
         "daisyui": "^5.8.3",
         "js-yaml": "^4.3.0",
@@ -36,7 +36,7 @@
     },
     "devDependencies": {
         "@astrojs/check": "^0.9.12",
-        "@playwright/test": "^1.66.0",
+        "@playwright/test": "^1.66.1",
         "@types/js-yaml": "^4.0.9",
         "@types/node": "^26.6.12",
         "@types/swagger-ui": "^5.32.1",
