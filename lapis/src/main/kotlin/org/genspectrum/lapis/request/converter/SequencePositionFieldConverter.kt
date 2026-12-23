@@ -5,7 +5,7 @@ import org.genspectrum.lapis.controller.BadRequestException
 import org.genspectrum.lapis.request.SequencePositionField
 import org.springframework.stereotype.Component
 
-private val SEQUENCE_POSITION_REGEX = Regex("""^([A-Za-z][A-Za-z0-9_]*)?\[(\d+)]$""")
+private val SEQUENCE_POSITION_REGEX = Regex("""^([a-zA-Z0-9_-]+)?\[(\d+)]$""")
 
 /**
  * Recognizes and resolves sequence-position syntax like `S[501]` or the single-segment shorthand `[501]`.
